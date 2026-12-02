@@ -11,7 +11,7 @@
 
 ### 1.1 运行 / 调试环境
 
-- Python ≥ 3.10（与 AstrBot 一致）。
+- Python ≥ 3.12（与 AstrBot 一致）。
 - 在 AstrBot 源码树内，把本插件目录软链或复制到 `data/plugins/astrbot_plugin_tts_enhancer/`，启动 AstrBot 后于 WebUI 启用插件。
 - 后端依赖（异步 HTTP 等）随 AstrBot 主环境提供；适配器如需额外库，写入插件根目录的 `requirements.txt`（AstrBot 会安装）。
 

@@ -11,7 +11,6 @@ from conftest import (
     DummyConversationManager,
     DummyEvent,
     DummyPersonaManager,
-    DummyPersonaManagerNew,
     RecordingAdapter,
 )
 
@@ -421,11 +420,9 @@ class TestRegressionGuards:
         await service.synthesize("原始文本", DummyEvent(), [])
         assert adapter.call_api_calls[0]["text"] == "原始文本"
 
-    async def test_get_current_persona_works_with_new_signature(self, monkeypatch):
-        """新版 AstrBot（3 元组、无第三参数）下人格解析仍正常。"""
-        mgr = DummyPersonaManagerNew(
-            persona={"prompt": "新版人格"}, persona_id="p-new"
-        )
+    async def test_get_current_persona_calls_upstream_signature(self, monkeypatch):
+        """人格解析直接调用上游正式签名（keyword-only，3 元组）。"""
+        mgr = DummyPersonaManager(persona={"prompt": "新版人格"}, persona_id="p-new")
         service = _make_service(
             monkeypatch, [], {}, conversation_manager=None, persona_manager=mgr
         )
@@ -437,24 +434,25 @@ class TestRegressionGuards:
             "platform_name": "aiocqhttp",
         }
 
-    async def test_get_current_persona_still_works_with_legacy_signature(
+    async def test_get_current_persona_does_not_touch_conversation_manager(
         self, monkeypatch
     ):
-        """旧版 AstrBot（4 元组、带第三参数）下人格解析保持原行为。"""
-        mgr = DummyPersonaManager(persona={"prompt": "旧版人格"}, persona_id="p-old")
+        """人格解析不再从会话管理器取 persona_id，conv_mgr 完全不被访问。"""
+
+        class ExplodingConvMgr:
+            def __getattribute__(self, name):
+                raise AssertionError(f"不应访问 conversation manager: {name}")
+
+        mgr = DummyPersonaManager(persona={"prompt": "p"}, persona_id="p-1")
         service = _make_service(
             monkeypatch,
             [],
             {},
-            conversation_manager=DummyConversationManager(
-                conversation=DummyConversation(persona_id="conv-bound")
-            ),
+            conversation_manager=ExplodingConvMgr(),
             persona_manager=mgr,
         )
         prompt, persona_id = await service.get_current_persona(DummyEvent())
-        assert prompt == "旧版人格"
-        assert persona_id == "p-old"
-        assert mgr.last_kwargs["conversation_persona_id"] == "conv-bound"
+        assert (prompt, persona_id) == ("p", "p-1")
 
     async def test_get_current_persona_should_tolerate_missing_conv_mgr(
         self, monkeypatch

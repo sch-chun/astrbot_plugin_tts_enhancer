@@ -9,10 +9,10 @@
 > **AstrBot の返信に、自然な感情・方言・パーソナライズされた声を。**  
 > 「従来のテキスト入力」と「TTS プロバイダーの豊富な機能」の間のアンバランスを解消し、高い拡張性を持つアーキテクチャで任意の音声サービスを容易に組み込みます。
 
-[![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.24.0-blueviolet)](https://github.com/AstrBotDevs/AstrBot)
+[![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.0-blueviolet)](https://github.com/AstrBotDevs/AstrBot)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](../../LICENSE)
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-v1.7.0-green)](../../CHANGELOG.md)
+[![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
+[![Version](https://img.shields.io/badge/version-v2.0.0-green)](../../CHANGELOG.md)
 
 ---
 
