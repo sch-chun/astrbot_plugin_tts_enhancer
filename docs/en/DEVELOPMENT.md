@@ -20,6 +20,7 @@ This guide follows "how to add a new TTS provider" as its main thread, tying tog
 - The test suite lives in `tests/`; `pytest.ini` already sets `asyncio_mode = auto`.
 - `requirements-tests.txt` declares `pytest` and `pytest-asyncio`, isolating the main environment's dependencies.
 - `tests/conftest.py` **probes upward for the AstrBot source root** (no longer hardcodes a level) and uses `pytest.importorskip("astrbot.core.provider")` — when run outside the AstrBot source tree it skips gracefully rather than crashing.
+- **Must be run from the plugin root**: some cases resolve `_conf_schema.json`, `pages/` and i18n resources against the cwd; running `pytest astrbot_plugin_tts_enhancer` from the parent directory produces ~30 config / i18n failures (independent of the AstrBot version) and goes green again from the plugin root.
 
 ```bash
 # in the plugin root

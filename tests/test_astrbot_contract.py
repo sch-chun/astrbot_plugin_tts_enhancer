@@ -82,3 +82,43 @@ def test_context_get_provider_by_id_param():
 
     params = inspect.signature(Context.get_provider_by_id).parameters
     assert "provider_id" in params
+
+
+def test_conversation_still_exposes_legacy_history_field():
+    """get_context_messages 读 ``conv.history``（JSON 字符串）再按 user 条数截窗口。
+
+    AstrBot 4.30 把会话存储换成事件溯源，``Conversation`` 现在是 legacy 读面；
+    插件这段读取被 ``try/except`` 包着，字段一旦消失只会 warning + 返回空上下文，
+    表现为「上下文窗口忽然失效」，很难归因。这里把字段钉住，等上游再动存储时
+    先变红。
+    """
+    from dataclasses import fields
+
+    from astrbot.core.db.po import Conversation
+
+    names = {f.name for f in fields(Conversation)}
+    for name in ("history", "persona_id"):
+        assert name in names, (
+            f"po.Conversation 不再有 {name} 字段，"
+            "请复核 tts_service.get_context_messages 的会话读取路径"
+        )
+
+
+def test_conversation_manager_read_api_shape():
+    """插件以两参位置调用取会话，用一参位置调用取当前会话 ID。"""
+    from astrbot.core.conversation_mgr import ConversationManager
+
+    get_conv = inspect.signature(ConversationManager.get_conversation).parameters
+    for name in ("unified_msg_origin", "conversation_id"):
+        assert name in get_conv, f"get_conversation 缺少参数 {name}"
+    assert get_conv["create_if_not_exists"].default is False, (
+        "get_conversation 的 create_if_not_exists 默认值不再是 False，"
+        "插件按两参位置调用，需确认不会意外建出空会话"
+    )
+
+    get_curr = inspect.signature(
+        ConversationManager.get_curr_conversation_id
+    ).parameters
+    assert "unified_msg_origin" in get_curr, (
+        "get_curr_conversation_id 的形参不再是 unified_msg_origin"
+    )

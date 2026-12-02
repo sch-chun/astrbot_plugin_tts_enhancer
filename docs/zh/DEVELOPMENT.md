@@ -20,6 +20,7 @@
 - 测试套件位于 `tests/`，`pytest.ini` 已设 `asyncio_mode = auto`。
 - `requirements-tests.txt` 声明 `pytest` 与 `pytest-asyncio`，隔离主环境依赖。
 - `tests/conftest.py` 会**向上探测 AstrBot 源码根目录**（不再硬编码层级），并用 `pytest.importorskip("astrbot.core.provider")`——脱离 AstrBot 源码时优雅跳过而非崩溃。
+- **必须在插件根目录执行**：部分用例按 cwd 解析 `_conf_schema.json`、`pages/` 与 i18n 资源；从父目录 `pytest astrbot_plugin_tts_enhancer` 运行会冒出约 30 条 config / i18n 失败（与 AstrBot 版本无关），回到插件根目录即全绿。
 
 ```bash
 # 在插件根目录
