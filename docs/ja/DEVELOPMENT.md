@@ -11,7 +11,7 @@
 
 ### 1.1 実行 / デバッグ環境
 
-- Python ≥ 3.10（AstrBot と同じ）。
+- Python ≥ 3.12（AstrBot と同じ）。
 - AstrBot のソースツリー内で、本プラグインのディレクトリを `data/plugins/astrbot_plugin_tts_enhancer/` へシンボリックリンクまたはコピーし、AstrBot 起動後に WebUI でプラグインを有効化。
 - バックエンドの依存（非同期 HTTP など）は AstrBot のメイン環境が提供；アダプターに追加ライブラリが必要な場合は、プラグインルートの `requirements.txt` に記述（AstrBot がインストール）。
 

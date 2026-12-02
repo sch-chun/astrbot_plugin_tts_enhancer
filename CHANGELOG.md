@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/).
 
+## [2.0.0] - 2026-12-02
+
+**破坏性版本**：删除 AstrBot 4.29 人格解析兼容层，最低支持版本抬至 AstrBot 4.30.0、Python 3.12。旧版 AstrBot 上的人格解析双签名探测与 4 元组归一化全部下线，人格解析直接调用上游正式签名。
+
+### Removed
+
+- **`src/astrbot_compat.py` 兼容层**：删除 `_parameter_names` / `_accepts_conversation_persona_id` / `resolve_current_persona` 及配套的 `tests/test_astrbot_compat.py`。上游 `PersonaManager.resolve_selected_persona` 的正式签名（keyword-only `umo` / `platform_name`、返回 3 元组）已在 4.30.0 落地，无需再按签名探测分支。
+- **旧签名调用路径**：`TTSService.get_current_persona` 不再传 `conversation_persona_id`，也不再为兼容旧版从会话管理器取名人格 ID，`conv_mgr` 在该路径上完全不参与。
+
+### Changed
+
+- **最低版本声明**：`metadata.yaml` 的 `astrbot_version` 由 `>=4.24.0` 抬至 `>=4.30.0`，插件版本升至 `v2.0.0`；CI 安装的 AstrBot 运行时由 `4.28.1` 固定为 `4.30.0`。
+- **Python 要求**：插件最低 Python 版本对齐 AstrBot 4.30.0 的 `>=3.12`，四语 README 徽标与 `DEVELOPMENT.md` 同步更新。
+- **契约测试收紧**：`tests/test_astrbot_contract.py` 现在断言 `conversation_persona_id` **必须不存在**且 `umo` / `platform_name` 为 keyword-only；上游若回退签名，测试立刻变红而不是被兼容层吸收。
+- **测试替身收敛**：`conftest.py` 只保留对齐 4.30.0 的 `DummyPersonaManager`（原 `DummyPersonaManagerNew`），删除旧签名替身与旧版回归用例，新增「人格解析不访问会话管理器」断言。
+
+### Upgrade notes
+
+- 升级前请先把 AstrBot 升到 **4.30.0 及以上**、Python 升到 **3.12 及以上**；低于该版本的环境请留在 v1.7.0。
+- 本插件不涉及配置项改名或数据迁移，升级后重启 AstrBot 即可。
+
 ## [1.7.0] - 2026-11-28
 
 新增火山引擎 Seed TTS 3.0 独立供应商，支持单向流式合成、Inline Tag、119 个语种/方言代码与手动音色复刻；补齐槽位计费说明、复刻语言映射、四语文案和离线回归测试。

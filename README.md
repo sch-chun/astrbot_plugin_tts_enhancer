@@ -9,10 +9,10 @@
 > **让 AstrBot 的回复自然带上情感、方言与个性化声音，**  
 > 解决"传统文本输入"与"TTS 供应商丰富能力"之间的不平衡，以高可插拔架构轻松接入任意语音服务。
 
-[![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.24.0-blueviolet)](https://github.com/AstrBotDevs/AstrBot)
+[![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.0-blueviolet)](https://github.com/AstrBotDevs/AstrBot)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-v1.7.0-green)](CHANGELOG.md)
+[![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
+[![Version](https://img.shields.io/badge/version-v2.0.0-green)](CHANGELOG.md)
 
 ---
 

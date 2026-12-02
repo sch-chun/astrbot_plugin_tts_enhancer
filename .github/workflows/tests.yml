@@ -27,7 +27,7 @@ jobs:
           python -m pip install -r requirements-tests.txt
 
       - name: Install AstrBot runtime
-        run: python -m pip install "AstrBot==4.28.1"
+        run: python -m pip install "AstrBot==4.30.0"
 
       - name: Run pytest
         run: |

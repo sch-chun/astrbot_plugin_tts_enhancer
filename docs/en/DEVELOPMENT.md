@@ -11,7 +11,7 @@ This guide follows "how to add a new TTS provider" as its main thread, tying tog
 
 ### 1.1 Runtime / Debug Environment
 
-- Python ≥ 3.10 (same as AstrBot).
+- Python ≥ 3.12 (same as AstrBot).
 - Within the AstrBot source tree, symlink or copy this plugin directory to `data/plugins/astrbot_plugin_tts_enhancer/`, then enable the plugin in the WebUI after starting AstrBot.
 - Backend dependencies (async HTTP, etc.) come with the main AstrBot environment; if an adapter needs additional libraries, add them to `requirements.txt` in the plugin root (AstrBot will install them).
 
