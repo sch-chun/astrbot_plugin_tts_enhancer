@@ -20,6 +20,7 @@
 - テストスイートは `tests/` にあり、`pytest.ini` で `asyncio_mode = auto` が設定済み。
 - `requirements-tests.txt` が `pytest` と `pytest-asyncio` を宣言し、メイン環境の依存から分離。
 - `tests/conftest.py` は**上方向へ AstrBot のソースルートを探索**（階層をハードコードしない）し、`pytest.importorskip("astrbot.core.provider")` を使用——AstrBot ソースから切り離してもクラッシュせず優雅にスキップ。
+- **プラグインルートでの実行が必須**：一部のケースは `_conf_schema.json`・`pages/`・i18n リソースを cwd 基準で解決します。親ディレクトリから `pytest astrbot_plugin_tts_enhancer` を実行すると config / i18n の約 30 件が失敗し（AstrBot のバージョンには依存しません）、プラグインルートに戻すと全緑になります。
 
 ```bash
 # プラグインルートで
