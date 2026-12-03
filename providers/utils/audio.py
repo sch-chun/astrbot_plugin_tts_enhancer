@@ -3,6 +3,7 @@
 提供音频时长获取、校验与裁剪功能，并定义各 TTS 模型/用途的预设约束常量。
 依赖 pydub 库进行音频处理，若未安装则相关功能将降级或失效。
 """
+
 import base64
 import binascii
 import hashlib
@@ -88,7 +89,7 @@ def trim_audio_to_max(
     file_path: str,
     max_sec: float,
     margin: float = 0.5,
-    output_dir: Optional[str] = None
+    output_dir: Optional[str] = None,
 ) -> str:
     """将音频裁剪至指定最大时长（保留开头部分），并返回新文件路径。
 
@@ -117,13 +118,11 @@ def trim_audio_to_max(
         raise ValueError(f"max_sec ({max_sec}) 太小，无法裁剪")
 
     try:
-
         # 加载音频
         audio = AudioSegment.from_file(str(src_path))
         original_duration_ms = len(audio)
 
         if original_duration_ms <= target_ms:
-
             # 实际上不需要裁剪（保护逻辑，但调用前应已判断）
             return str(src_path)
 
@@ -144,10 +143,10 @@ def trim_audio_to_max(
         new_path = out_dir / f"{stem}_trimmed{ext}"
 
         # 导出（保持原格式）
-        trimmed.export(str(new_path), format=src_path.suffix.lstrip('.'))
+        trimmed.export(str(new_path), format=src_path.suffix.lstrip("."))
 
         logger.info(
-            f"音频已裁剪: {original_duration_ms/1000:.1f}s -> {target_ms/1000:.1f}s, 保存至 {new_path}"
+            f"音频已裁剪: {original_duration_ms / 1000:.1f}s -> {target_ms / 1000:.1f}s, 保存至 {new_path}"
         )
         return str(new_path)
 
@@ -348,6 +347,7 @@ class Base64FileCache:
 
 # ========== 各模型/用途的预设约束常量 ==========
 
+
 class AudioConstraints:
     """音频时长约束常量，供各适配器复用。
 
@@ -356,13 +356,13 @@ class AudioConstraints:
     """
 
     # MiniMax
-    MINIMAX_CLONE_MIN = 10.0       # 主音频最短 10 秒
-    MINIMAX_CLONE_MAX = 300.0      # 主音频最长 5 分钟
-    MINIMAX_PROMPT_MAX = 8.0       # 示例音频最长 8 秒（不可裁剪，需报错）
+    MINIMAX_CLONE_MIN = 10.0  # 主音频最短 10 秒
+    MINIMAX_CLONE_MAX = 300.0  # 主音频最长 5 分钟
+    MINIMAX_PROMPT_MAX = 8.0  # 示例音频最长 8 秒（不可裁剪，需报错）
 
     # 百炼（Qwen-Audio-TTS / CosyVoice / Qwen-TTS）
-    BAILIAN_CLONE_MIN = 10.0       # 推荐 10~20 秒，强制至少 10 秒
-    BAILIAN_CLONE_MAX = 60.0       # 最长不超过 60 秒
+    BAILIAN_CLONE_MIN = 10.0  # 推荐 10~20 秒，强制至少 10 秒
+    BAILIAN_CLONE_MAX = 60.0  # 最长不超过 60 秒
 
     # 百炼音频生成（qwen-audio-3.1-tts-next）
-    QWEN_AUDIO_NEXT_MAX = 30.0     # 单条参考音频最长 30 秒
+    QWEN_AUDIO_NEXT_MAX = 30.0  # 单条参考音频最长 30 秒

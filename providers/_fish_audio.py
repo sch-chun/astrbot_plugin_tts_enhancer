@@ -11,26 +11,49 @@ from .utils.audio import save_audio_bytes
 from .utils.http import bearer_headers, extract_error_message
 
 API_URL = "https://api.fish.audio/v1/tts"
-S2_MODELS = ("s2.1-pro", "s2.1-pro-free", "s2-pro")
+S2_MODELS = ("s2.1-pro", "s2-pro")
 MIN_SPEED = 0.5
 MAX_SPEED = 2.0
+LATENCIES = ("low", "normal", "balanced")
 
 
 class FishAudioAdapter(TTSProviderAdapter):
     SUPPORTED_MODELS = S2_MODELS
-    DEFAULT_MODEL = "s2.1-pro-free"
+    DEFAULT_MODEL = "s2.1-pro"
+    DEFAULT_LATENCY = "normal"
+    # 子类可收窄可用的 latency；未列出的值回退默认，避免发送官方未承诺的参数。
+    ALLOWED_LATENCIES = LATENCIES
+    # 已下线模型 → 下线原因（用于日志）。命中时直接失败，避免静默回退到付费模型。
+    RETIRED_MODELS: dict[str, str] = {}
     MODEL_NAME = ""
     SUPPORTS_LOUDNESS_NORMALIZATION = True
+    # S3 由服务端固定采样、自动分块，不发送对应字段；S2 / Drama 3 保持原行为。
+    SEND_SAMPLING_PARAMS = True
+    SEND_CHUNKING_PARAMS = True
     TOOL_EXTRA_FIELDS = frozenset({"language", "speed", "volume"})
 
     def _resolve_model(self, config: dict[str, Any]) -> str:
         if self.MODEL_NAME:
             return self.MODEL_NAME
-        model = config.get("model") or self.DEFAULT_MODEL
+        model = str(config.get("model") or self.DEFAULT_MODEL).strip()
+        retired_reason = self.RETIRED_MODELS.get(model)
+        if retired_reason is not None:
+            logger.error(
+                f"模型 {model} 已下线（{retired_reason}）。"
+                f"请改选 {self.DEFAULT_MODEL}，或改用替代供应商。"
+            )
+            return ""
         if model not in self.SUPPORTED_MODELS:
             logger.warning(f"不支持的模型 {model}，将使用 {self.DEFAULT_MODEL}")
             model = self.DEFAULT_MODEL
         return model
+
+    def _resolve_latency(self, config: dict[str, Any]) -> str:
+        latency = str(config.get("latency") or self.DEFAULT_LATENCY).strip().lower()
+        if latency not in self.ALLOWED_LATENCIES:
+            logger.warning(f"不支持的 latency {latency}，将使用 {self.DEFAULT_LATENCY}")
+            latency = self.DEFAULT_LATENCY
+        return latency
 
     def validate_params(self, params: dict) -> tuple[bool, str]:
         if "speed" in params and params["speed"] is not None:
@@ -83,6 +106,8 @@ class FishAudioAdapter(TTSProviderAdapter):
             return ""
 
         model = self._resolve_model(config)
+        if not model:
+            return ""
 
         final_text = raw_params.get("text") or text
         if not final_text:
@@ -97,7 +122,7 @@ class FishAudioAdapter(TTSProviderAdapter):
         payload: dict[str, Any] = {
             "text": final_text,
             "format": fmt,
-            "latency": config.get("latency", "normal"),
+            "latency": self._resolve_latency(config),
             "normalize": bool(config.get("normalize", True)),
         }
 
@@ -134,22 +159,26 @@ class FishAudioAdapter(TTSProviderAdapter):
         if prosody:
             payload["prosody"] = prosody
 
-        for key in (
-            "temperature",
-            "top_p",
-            "repetition_penalty",
-            "early_stop_threshold",
-        ):
-            value = self._as_float(config.get(key))
-            if value is not None:
-                payload[key] = value
-        for key in ("chunk_length", "min_chunk_length", "max_new_tokens"):
-            value = self._as_int(config.get(key))
-            if value is not None:
-                payload[key] = value
-        condition_on_previous_chunks = config.get("condition_on_previous_chunks", True)
-        if isinstance(condition_on_previous_chunks, bool):
-            payload["condition_on_previous_chunks"] = condition_on_previous_chunks
+        if self.SEND_SAMPLING_PARAMS:
+            for key in (
+                "temperature",
+                "top_p",
+                "repetition_penalty",
+                "early_stop_threshold",
+            ):
+                value = self._as_float(config.get(key))
+                if value is not None:
+                    payload[key] = value
+        if self.SEND_CHUNKING_PARAMS:
+            for key in ("chunk_length", "min_chunk_length", "max_new_tokens"):
+                value = self._as_int(config.get(key))
+                if value is not None:
+                    payload[key] = value
+            condition_on_previous_chunks = config.get(
+                "condition_on_previous_chunks", True
+            )
+            if isinstance(condition_on_previous_chunks, bool):
+                payload["condition_on_previous_chunks"] = condition_on_previous_chunks
 
         features = config.get("features", "")
         if isinstance(features, str) and features.strip():
@@ -179,9 +208,7 @@ class FishAudioAdapter(TTSProviderAdapter):
         except httpx.HTTPStatusError as exc:
             status = exc.response.status_code
             try:
-                error = extract_error_message(
-                    exc.response.json(), exc.response.text
-                )
+                error = extract_error_message(exc.response.json(), exc.response.text)
             except Exception:
                 error = exc.response.text or str(exc)
             logger.error(f"Fish Audio TTS 调用失败 ({status}): {error}")

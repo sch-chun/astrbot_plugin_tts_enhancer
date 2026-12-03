@@ -36,9 +36,7 @@ def test_module_name_matches_template_key_convention():
     py_files = {
         p.stem
         for p in (Path(__file__).parents[1] / "providers").glob("*.py")
-        if not p.name.startswith("_")
-        and p.name != "base.py"
-        and p.name != "mixins.py"
+        if not p.name.startswith("_") and p.name != "base.py" and p.name != "mixins.py"
     }
     assert set(_adapters().keys()) == py_files
 
@@ -178,9 +176,7 @@ class TestRuntimeToolContract:
             return original(params)
 
         monkeypatch.setattr(adapter, "validate_params", spy)
-        await adapter._handle_enhance_tool(
-            **{prompt_field: "hi", "junk_field": 1}
-        )
+        await adapter._handle_enhance_tool(**{prompt_field: "hi", "junk_field": 1})
         assert "junk_field" not in seen, f"{key} 未声明字段进入了校验流程"
 
     async def test_declared_params_are_kept(self, entry_and_adapter, monkeypatch):
@@ -233,7 +229,9 @@ def test_eleven_tool_extra_fields_follows_injected_catalog_cache():
     }
     try:
         declared = set(adapter.tool_extra_fields())
-        schema_extra = set(adapter.get_tool_schema().parameters["properties"]) - {"text"}
+        schema_extra = set(adapter.get_tool_schema().parameters["properties"]) - {
+            "text"
+        }
         assert declared == schema_extra
         assert "filter_preset_id" in declared
         assert "language_code" in declared
@@ -281,9 +279,9 @@ class TestBailian3_1ModelWhitelist:
             / "bailian_qwen_audio_3_1_tts.js"
         )
         content = js_path.read_text(encoding="utf-8")
-        assert (
-            "availableModels: ['flash', 'plus']" in content
-        ), "3.1 前端组件 availableModels 未放开 plus"
+        assert "availableModels: ['flash', 'plus']" in content, (
+            "3.1 前端组件 availableModels 未放开 plus"
+        )
 
     def test_3_1_plus_composes_full_model_name(self):
         """后端按 MODEL_NAME + 后缀拼装，plus 应得到 qwen-audio-3.1-tts-plus。"""

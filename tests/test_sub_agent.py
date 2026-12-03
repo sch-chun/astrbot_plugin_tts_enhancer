@@ -88,7 +88,9 @@ class TestToolCallParsing:
             )
         )
         agent = _agent({}, DummyContext(provider=provider))
-        assert await agent.call("sys", "hi", session_id="test-session") == {"text": "选我"}
+        assert await agent.call("sys", "hi", session_id="test-session") == {
+            "text": "选我"
+        }
 
     async def test_mismatched_name_args_length_is_truncated(self):
         """tools_call_name 比 args 长时 zip 截断，多余项被静默忽略。"""
@@ -99,7 +101,9 @@ class TestToolCallParsing:
             )
         )
         agent = _agent({}, DummyContext(provider=provider))
-        assert await agent.call("sys", "hi", session_id="test-session") == {"text": "hi"}
+        assert await agent.call("sys", "hi", session_id="test-session") == {
+            "text": "hi"
+        }
 
 
 class TestTextFallback:
@@ -176,9 +180,7 @@ class TestExceptionIsolation:
         provider = DummyProvider(DummyResponse(completion_text="ok"))
         agent = _agent({}, DummyContext(provider=provider))
         tool_set = ToolSet(tools=[])
-        await agent.call(
-            "sys", "hi", session_id="test-session", tool_set=tool_set
-        )
+        await agent.call("sys", "hi", session_id="test-session", tool_set=tool_set)
         assert provider.calls[0]["func_tool"] is tool_set
 
 
@@ -222,7 +224,9 @@ class TestToolExecutionAndRetry:
 
         agent = _agent({}, DummyContext(provider=provider))
         result = await agent.call(
-            "sys", "hi", session_id="test-session",
+            "sys",
+            "hi",
+            session_id="test-session",
             tool_set=ToolSet(tools=[_make_tool(handler)]),
         )
         assert result == {"text": "hi", "speed": 1.2}
@@ -257,7 +261,9 @@ class TestToolExecutionAndRetry:
 
         agent = _agent({}, DummyContext(provider=provider))
         result = await agent.call(
-            "sys", "hi", session_id="test-session",
+            "sys",
+            "hi",
+            session_id="test-session",
             tool_set=ToolSet(tools=[_make_tool(handler)]),
         )
         assert result == {"text": "abc", "speed": 1.0}
@@ -290,7 +296,9 @@ class TestToolExecutionAndRetry:
         # RecordingAdapter.sanitize_params 仅保留 text
         adapter = RecordingAdapter()
         result = await agent.call(
-            "sys", "hi", session_id="test-session",
+            "sys",
+            "hi",
+            session_id="test-session",
             tool_set=ToolSet(tools=[_make_tool(handler)]),
             adapter=adapter,
         )
@@ -310,7 +318,9 @@ class TestToolExecutionAndRetry:
 
         agent = _agent({}, DummyContext(provider=provider))
         result = await agent.call(
-            "sys", "hi", session_id="test-session",
+            "sys",
+            "hi",
+            session_id="test-session",
             tool_set=ToolSet(tools=[_make_tool(handler)]),
         )
         assert result is None
@@ -350,7 +360,9 @@ class TestToolExecutionAndRetry:
 
         agent = _agent({}, DummyContext(provider=provider))
         result = await agent.call(
-            "sys", "hi", session_id="test-session",
+            "sys",
+            "hi",
+            session_id="test-session",
             tool_set=ToolSet(tools=[_make_tool(handler)]),
         )
         assert result == {"text": "hi", "speed": 1.0}

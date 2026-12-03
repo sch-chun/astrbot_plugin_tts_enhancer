@@ -115,9 +115,7 @@ class _UmoEvent:
         return ""
 
 
-def _resolve_event_identity(
-    ac: dict, umo: str, sender_id: str | None = None
-) -> str:
+def _resolve_event_identity(ac: dict, umo: str, sender_id: str | None = None) -> str:
     """复刻 LivingMemory resolve_event_identity：按 identity_aliases 归并出规范身份。
 
     sender_id 为可选覆盖：群聊时 unified_msg_origin 只含群 ID、取不到真实发送者，调用方

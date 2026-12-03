@@ -3,6 +3,7 @@
 提供 BailianMinimaxSpeech2_8Adapter 类，通过阿里云百炼平台调用 MiniMax Speech 2.8 模型，
 支持 HD 和 Turbo 两种模型，实现语音合成、参数校验、音色克隆等完整功能。
 """
+
 import httpx
 import traceback
 
@@ -20,7 +21,9 @@ from .utils.audio import save_audio_bytes
 
 class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
     DISPLAY_NAME = "百炼 MiniMax Speech 2.8"
-    TOOL_EXTRA_FIELDS = frozenset({'emotion', 'language_boost', 'latex_read', 'pitch', 'speed', 'vol'})
+    TOOL_EXTRA_FIELDS = frozenset(
+        {"emotion", "language_boost", "latex_read", "pitch", "speed", "vol"}
+    )
 
     """百炼 MiniMax Speech 2.8 TTS 适配器。
 
@@ -39,26 +42,66 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
 
     # 情感标签（与官方 MiniMax 2.8 一致）
     VALID_EMOTIONS = [
-        "happy", "sad", "angry", "fearful",
-        "disgusted", "surprised", "calm", "fluent"
+        "happy",
+        "sad",
+        "angry",
+        "fearful",
+        "disgusted",
+        "surprised",
+        "calm",
+        "fluent",
     ]
 
     # 语言增强（完整列表，与官方一致）
     VALID_LANGUAGE_BOOST = [
-        "Chinese", "Chinese,Yue", "English", "Arabic", "Russian",
-        "Spanish", "French", "Portuguese", "German", "Turkish",
-        "Dutch", "Ukrainian", "Vietnamese", "Indonesian", "Japanese",
-        "Italian", "Korean", "Thai", "Polish", "Romanian",
-        "Greek", "Czech", "Finnish", "Hindi", "Bulgarian",
-        "Danish", "Hebrew", "Malay", "Persian", "Slovak",
-        "Swedish", "Croatian", "Filipino", "Hungarian", "Norwegian",
-        "Slovenian", "Catalan", "Nynorsk", "Tamil", "Afrikaans",
-        "auto"
+        "Chinese",
+        "Chinese,Yue",
+        "English",
+        "Arabic",
+        "Russian",
+        "Spanish",
+        "French",
+        "Portuguese",
+        "German",
+        "Turkish",
+        "Dutch",
+        "Ukrainian",
+        "Vietnamese",
+        "Indonesian",
+        "Japanese",
+        "Italian",
+        "Korean",
+        "Thai",
+        "Polish",
+        "Romanian",
+        "Greek",
+        "Czech",
+        "Finnish",
+        "Hindi",
+        "Bulgarian",
+        "Danish",
+        "Hebrew",
+        "Malay",
+        "Persian",
+        "Slovak",
+        "Swedish",
+        "Croatian",
+        "Filipino",
+        "Hungarian",
+        "Norwegian",
+        "Slovenian",
+        "Catalan",
+        "Nynorsk",
+        "Tamil",
+        "Afrikaans",
+        "auto",
     ]
 
     def __init__(self, entry: dict) -> None:
         super().__init__(entry)
-        logger.debug(f"Initialized BailianMinimaxSpeech2_8Adapter with template_key={self.template_key}")
+        logger.debug(
+            f"Initialized BailianMinimaxSpeech2_8Adapter with template_key={self.template_key}"
+        )
 
     def _truncate_data_url(self, url: str, max_len: int = 100) -> str:
         """截断 Data URL 以避免日志过长。
@@ -70,7 +113,7 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
         Returns:
             截断后的 URL 字符串
         """
-        if url and url.startswith('data:') and len(url) > max_len:
+        if url and url.startswith("data:") and len(url) > max_len:
             return url[:max_len] + f"... (truncated, total {len(url)} chars)"
         return url
 
@@ -84,21 +127,24 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
             清理后的 payload 副本（深拷贝）
         """
         import copy
+
         sanitized = copy.deepcopy(payload)
-        
+
         # 截断主音频 URL
         if "input" in sanitized and "audio_url" in sanitized["input"]:
             sanitized["input"]["audio_url"] = self._truncate_data_url(
                 sanitized["input"]["audio_url"]
             )
-        
+
         # 截断示例音频 URL
         if "input" in sanitized and "clone_prompt" in sanitized["input"]:
             if "prompt_audio" in sanitized["input"]["clone_prompt"]:
-                sanitized["input"]["clone_prompt"]["prompt_audio"] = self._truncate_data_url(
-                    sanitized["input"]["clone_prompt"]["prompt_audio"]
+                sanitized["input"]["clone_prompt"]["prompt_audio"] = (
+                    self._truncate_data_url(
+                        sanitized["input"]["clone_prompt"]["prompt_audio"]
+                    )
                 )
-        
+
         return sanitized
 
     def _check_base_resp(self, base_resp: dict, action: str) -> str | None:
@@ -129,42 +175,42 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
                 "properties": {
                     "text": {
                         "type": "string",
-                        "description": "合成文本，支持语气词标签 (laughs) 和停顿 <#x#>"
+                        "description": "合成文本，支持语气词标签 (laughs) 和停顿 <#x#>",
                     },
                     "emotion": {
                         "type": "string",
                         "enum": self.VALID_EMOTIONS,
-                        "description": "情感标签（模型会自动匹配合适情绪，一般无需指定）"
+                        "description": "情感标签（模型会自动匹配合适情绪，一般无需指定）",
                     },
                     "speed": {
                         "type": "number",
                         "minimum": 0.5,
                         "maximum": 2.0,
-                        "description": "语速倍率，默认 1.0"
+                        "description": "语速倍率，默认 1.0",
                     },
                     "vol": {
                         "type": "number",
                         "minimum": 0.0,
                         "maximum": 10.0,
-                        "description": "音量，默认 1.0"
+                        "description": "音量，默认 1.0",
                     },
                     "pitch": {
                         "type": "integer",
                         "minimum": -12,
                         "maximum": 12,
-                        "description": "语调偏移，默认 0"
+                        "description": "语调偏移，默认 0",
                     },
                     "language_boost": {
                         "type": "string",
                         "enum": self.VALID_LANGUAGE_BOOST,
-                        "description": "增强对指定语种的识别，一般留空，默认设为 'auto' 让模型自主判断"
+                        "description": "增强对指定语种的识别，一般留空，默认设为 'auto' 让模型自主判断",
                     },
                     "latex_read": {
                         "type": "boolean",
-                        "description": "是否朗读 LaTeX 公式，仅中文有效，会自动设置 language_boost=Chinese，公式需在首尾加上 $$ 包裹"
-                    }
+                        "description": "是否朗读 LaTeX 公式，仅中文有效，会自动设置 language_boost=Chinese，公式需在首尾加上 $$ 包裹",
+                    },
                 },
-                "required": ["text"]
+                "required": ["text"],
             },
         )
 
@@ -185,7 +231,7 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
         text: str,
         raw_params: dict[str, Any],
         config: dict[str, Any],
-        voice_id: Optional[str] = None
+        voice_id: Optional[str] = None,
     ) -> str:
         """调用百炼 MiniMax TTS API 进行语音合成并保存为本地文件。
 
@@ -253,8 +299,13 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
         # 若 latex_read 为 True，强制 language_boost = "Chinese"
         if latex_read:
             language_boost = "Chinese"
-            if "language_boost" in raw_params and raw_params["language_boost"] != "Chinese":
-                logger.warning("latex_read 为 True，强制将 language_boost 设置为 'Chinese'")
+            if (
+                "language_boost" in raw_params
+                and raw_params["language_boost"] != "Chinese"
+            ):
+                logger.warning(
+                    "latex_read 为 True，强制将 language_boost 设置为 'Chinese'"
+                )
 
         # 构造百炼 API 请求体（嵌套在 input 下）
         payload = {
@@ -263,7 +314,7 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
                 "text": final_text,
                 "voice_setting": voice_setting,
                 "audio_setting": audio_setting,
-            }
+            },
         }
 
         if language_boost:
@@ -272,14 +323,18 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
         if latex_read:
             payload["input"]["latex_read"] = True
 
-        logger.debug(f"百炼 MiniMax API 请求参数: {self._sanitize_payload_for_log(payload)}")
+        logger.debug(
+            f"百炼 MiniMax API 请求参数: {self._sanitize_payload_for_log(payload)}"
+        )
 
         headers = http.bearer_headers(api_key)
         timeout = config.get("timeout", 60)
 
         try:
             async with httpx.AsyncClient(timeout=timeout) as client:
-                resp = await client.post(self._API_ENDPOINT, headers=headers, json=payload)
+                resp = await client.post(
+                    self._API_ENDPOINT, headers=headers, json=payload
+                )
                 resp.raise_for_status()
                 data = resp.json()
 
@@ -300,7 +355,9 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
             # 转换 hex 为字节并保存
             audio_bytes = bytes.fromhex(audio_hex)
             audio_format = audio_setting.get("format", "mp3")
-            return save_audio_bytes(config.get("_data_dir", ""), audio_bytes, audio_format)
+            return save_audio_bytes(
+                config.get("_data_dir", ""), audio_bytes, audio_format
+            )
 
         except httpx.TimeoutException:
             logger.error(f"百炼 MiniMax API 超时 (timeout={timeout}s)")
@@ -334,7 +391,10 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
         if "emotion" in params and params["emotion"] not in self.VALID_EMOTIONS:
             return False, f"不支持的情感标签: {params['emotion']}"
 
-        if "language_boost" in params and params["language_boost"] not in self.VALID_LANGUAGE_BOOST:
+        if (
+            "language_boost" in params
+            and params["language_boost"] not in self.VALID_LANGUAGE_BOOST
+        ):
             return False, f"不支持的语言增强: {params['language_boost']}"
 
         if "latex_read" in params and not isinstance(params["latex_read"], bool):
@@ -359,7 +419,7 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
                     sanitized[key] = params[key]
                 else:
                     logger.warning(f"丢弃非法的 {key} 参数: {params[key]}")
-        
+
         # 单独处理 latex_read
         if "latex_read" in params:
             valid, _ = self.validate_params({"latex_read": params["latex_read"]})
@@ -367,7 +427,7 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
                 sanitized["latex_read"] = params["latex_read"]
             else:
                 logger.warning(f"丢弃非法的 latex_read 参数: {params['latex_read']}")
-        
+
         return sanitized
 
     # ————————————————————————
@@ -437,8 +497,8 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
                 "action": "voice_clone",
                 "voice_id": voice_id,
                 "audio_url": audio_url,
-                "text": text
-            }
+                "text": text,
+            },
         }
 
         # 可选：示例音频
@@ -448,10 +508,12 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
             if not prompt_text:
                 raise ValueError("提供 prompt_audio_url 时必须同时提供 prompt_text")
             # 校验示例音频文本长度
-            self.validate_text_length(text=prompt_text, max_len=200, field_name="示例音频文本")
+            self.validate_text_length(
+                text=prompt_text, max_len=200, field_name="示例音频文本"
+            )
             payload["input"]["clone_prompt"] = {
                 "prompt_audio": prompt_audio_url,
-                "prompt_text": prompt_text
+                "prompt_text": prompt_text,
             }
 
         # 可选：语言增强
@@ -475,8 +537,12 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
 
         try:
             async with httpx.AsyncClient(timeout=120) as client:
-                logger.debug(f"百炼 MiniMax 声音克隆请求: {self._sanitize_payload_for_log(payload)}")
-                resp = await client.post(self._API_ENDPOINT, headers=headers, json=payload)
+                logger.debug(
+                    f"百炼 MiniMax 声音克隆请求: {self._sanitize_payload_for_log(payload)}"
+                )
+                resp = await client.post(
+                    self._API_ENDPOINT, headers=headers, json=payload
+                )
                 resp.raise_for_status()
                 result = resp.json()
 
@@ -489,19 +555,21 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
 
             # 提取试听音频 URL
             demo_audio = output.get("demo_audio")
-            
+
             logger.info(f"声音克隆成功: voice_id={voice_id}")
             response = {"voice_id": voice_id}
             if demo_audio:
                 response["demo_audio"] = demo_audio
-            
+
             return response
 
         except httpx.TimeoutException:
             raise RuntimeError("声音克隆请求超时")
         except httpx.HTTPStatusError as e:
             try:
-                error_msg = http.extract_error_message(e.response.json(), fallback_text=e.response.text)
+                error_msg = http.extract_error_message(
+                    e.response.json(), fallback_text=e.response.text
+                )
             except Exception:
                 error_msg = e.response.text
             raise RuntimeError(f"请求失败: {error_msg}")
@@ -532,17 +600,16 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
 
         payload = {
             "model": "MiniMax/speech-2.8-turbo",
-            "input": {
-                "action": "get_voice",
-                "voice_type": voice_type
-            }
+            "input": {"action": "get_voice", "voice_type": voice_type},
         }
 
         headers = http.bearer_headers(api_key)
 
         try:
             async with httpx.AsyncClient(timeout=30) as client:
-                resp = await client.post(self._API_ENDPOINT, headers=headers, json=payload)
+                resp = await client.post(
+                    self._API_ENDPOINT, headers=headers, json=payload
+                )
                 resp.raise_for_status()
                 result = resp.json()
 
@@ -556,30 +623,36 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
 
             # 系统音色
             for v in output.get("system_voice", []):
-                items.append({
-                    "voice_id": v.get("voice_id"),
-                    "voice_name": v.get("voice_name"),
-                    "type": "system",
-                    "created_at": v.get("created_time")
-                })
-                
+                items.append(
+                    {
+                        "voice_id": v.get("voice_id"),
+                        "voice_name": v.get("voice_name"),
+                        "type": "system",
+                        "created_at": v.get("created_time"),
+                    }
+                )
+
             # 复刻音色
             for v in output.get("voice_cloning", []):
-                items.append({
-                    "voice_id": v.get("voice_id"),
-                    "voice_name": v.get("voice_name"),
-                    "type": "voice_cloning",
-                    "created_at": v.get("created_time")
-                })
+                items.append(
+                    {
+                        "voice_id": v.get("voice_id"),
+                        "voice_name": v.get("voice_name"),
+                        "type": "voice_cloning",
+                        "created_at": v.get("created_time"),
+                    }
+                )
 
             # 文生音色（百炼 MiniMax 暂不支持，但保留解析逻辑）
             for v in output.get("voice_generation", []):
-                items.append({
-                    "voice_id": v.get("voice_id"),
-                    "voice_name": v.get("voice_name"),
-                    "type": "voice_generation",
-                    "created_at": v.get("created_time")
-                })
+                items.append(
+                    {
+                        "voice_id": v.get("voice_id"),
+                        "voice_name": v.get("voice_name"),
+                        "type": "voice_generation",
+                        "created_at": v.get("created_time"),
+                    }
+                )
 
             return {"items": items, "total": len(items)}
 
@@ -587,7 +660,9 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
             raise RuntimeError("查询音色列表超时")
         except httpx.HTTPStatusError as e:
             try:
-                error_msg = http.extract_error_message(e.response.json(), fallback_text=e.response.text)
+                error_msg = http.extract_error_message(
+                    e.response.json(), fallback_text=e.response.text
+                )
             except Exception:
                 error_msg = e.response.text
             raise RuntimeError(f"请求失败: {error_msg}")
@@ -621,15 +696,17 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
             "input": {
                 "action": "delete_voice",
                 "voice_type": "voice_cloning",
-                "voice_id": voice_id
-            }
+                "voice_id": voice_id,
+            },
         }
 
         headers = http.bearer_headers(api_key)
 
         try:
             async with httpx.AsyncClient(timeout=30) as client:
-                resp = await client.post(self._API_ENDPOINT, headers=headers, json=payload)
+                resp = await client.post(
+                    self._API_ENDPOINT, headers=headers, json=payload
+                )
                 resp.raise_for_status()
                 result = resp.json()
 
@@ -646,7 +723,9 @@ class BailianMinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable):
             raise RuntimeError("删除音色超时")
         except httpx.HTTPStatusError as e:
             try:
-                error_msg = http.extract_error_message(e.response.json(), fallback_text=e.response.text)
+                error_msg = http.extract_error_message(
+                    e.response.json(), fallback_text=e.response.text
+                )
             except Exception:
                 error_msg = e.response.text
             raise RuntimeError(f"请求失败: {error_msg}")

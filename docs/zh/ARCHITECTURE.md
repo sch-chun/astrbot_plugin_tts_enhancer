@@ -233,10 +233,10 @@ flowchart TD
 Fish Audio 适配器共享的基底（`providers/_fish_audio.py`，以下划线前缀避免被自动发现）：
 
 - 封装 `POST https://api.fish.audio/v1/tts`、Bearer 鉴权和 `model` 请求头。
-- 统一参数校验/清洗、代理、文本与语言字段、`prosody` 语速/音量、音频格式与码率/采样率、采样与分块参数、发音词典引用、错误处理和音频落盘。
-- `_resolve_model()`：子类设置非空 `MODEL_NAME` 时直接返回固定模型；S2 则从配置中选择 `s2.1-pro`、`s2.1-pro-free` 或 `s2-pro`。
+- 统一参数校验/清洗、代理、文本与语言字段、`prosody` 语速/音量、音频格式与码率/采样率、发音词典引用、错误处理和音频落盘；采样与分块参数仅 S2 / Drama 3 发送，S3 由服务端托管。
+- `_resolve_model()`：子类设置非空 `MODEL_NAME` 时直接返回固定模型；S2 则从配置中选择 `s2.1-pro` 或 `s2-pro`（`s2.1-pro-free` 已下线，命中 `RETIRED_MODELS` 时显式失败）。
 - `_resolve_reference_id()`：预览 `voice_id` 优先，否则使用配置中的单一 `reference_id`。
-- `FishAudioS2Adapter` 保留 S2 工具 schema 与能力文档；`FishAudioDrama3Adapter` 固定 `MODEL_NAME = "drama-3"`，关闭仅适用于 S2 家族的 `normalize_loudness`，并提供独立的导演指令工具 schema 与能力文档。
+- `FishAudioS2Adapter` 保留 S2 工具 schema 与能力文档；`FishAudioS3Adapter` 使用 `s3-pro` / `s3-pro-free`，默认 `balanced` 延迟，关闭采样/分块参数；`FishAudioDrama3Adapter` 固定 `MODEL_NAME = "drama-3"`，关闭仅适用于 S2 家族的 `normalize_loudness`，并提供独立的导演指令工具 schema 与能力文档。
 
 ### 5.5 `VolcengineSeedTts30Adapter`
 

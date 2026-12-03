@@ -37,7 +37,7 @@ GEMINI_TTS_MODELS = [
 
 class GoogleGemini3_8FlashTTSAdapter(TTSProviderAdapter):
     DISPLAY_NAME = "Gemini 3.8 Flash TTS"
-    TOOL_EXTRA_FIELDS = frozenset({'style'})
+    TOOL_EXTRA_FIELDS = frozenset({"style"})
 
     """Google Gemini 3.8 Flash TTS 适配器。"""
 

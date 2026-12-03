@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/).
 
+## [2.1.0] - 2026-12-03
+
+新增 Fish Audio S3（`s3-pro` / `s3-pro-free`）独立供应商；S2 免费档 `s2.1-pro-free` 下线。
+
+### Added
+
+- **Fish Audio S3 供应商**（`fish_audio_s3`）：支持 `s3-pro` 与免费档 `s3-pro-free`，默认免费档；沿用共享的 Fish Audio 请求层、鉴权、格式参数、发音词典与音频落盘。
+- **S3 控制语法**：方括号情绪/风格（71 个参考标签、自然语言描述、跨句切换）+ 7 个成对局部标签（`<whisper>`、`<emphasis>`、`<soft>`、`<fast>`、`<slow>`、`<stress>`、`<forceful>`）；能力文档覆盖 Markdown 清理、文本归一化、68 种语言四档与单音色限制。
+- **S3 请求适配**：默认 `balanced` 延迟；不提供官方明确声明免费档不可用的 `low`（旧配置回退 `balanced`）；不发送服务端已固定/托管的采样与分块参数。
+- **四语与测试**：同步简体中文、英文、日文、俄文界面文案、README、ARCHITECTURE；新增 `tests/test_fish_audio_s3.py`，覆盖模型/延迟解析、payload 白名单、标签透传与配置/i18n 对齐。
+
+### Removed
+
+- **S2 免费档 `s2.1-pro-free`**：从配置选项、默认值与 `S2_MODELS` 移除。旧配置命中 `RETIRED_MODELS` 时记录明确错误并返回空结果，由主流程切换下一个供应商；不做静默回退，避免 Fish 官方停用后按付费 `s3-pro` 计费。
+
+### Changed
+
+- **S2 默认模型**：由 `s2.1-pro-free` 改为 `s2.1-pro`；选项收敛为 `s2.1-pro` / `s2-pro`。
+- **延迟解析**：新增 `_resolve_latency()` 统一校验；S2 / Drama 3 保持默认 `normal`，S3 默认 `balanced`。
+- **配置与文案**：S2 的模型提示改为引导使用 Fish Audio S3 免费档；四语 i18n 新增 S3 模板并更新 S2 提示；S3 模型提示移除价格与「可从 S2 复制」，豆包、S2、S3、Drama 3 的模板 hint 压到 15 字以内。
+
+### Upgrade notes
+
+- 原使用 `s2.1-pro-free` 的配置：请新增 **Fish Audio S3** 供应商并选择 `s3-pro-free`（免费档），或在 S2 供应商中改选 `s2.1-pro`（付费）。
+- 新建 S3 供应商时需重新填写 API Key 与音色 ID（可直接从原 S2 配置复制）。
+
 ## [2.0.0] - 2026-12-02
 
 **破坏性版本**：删除 AstrBot 4.29 人格解析兼容层，最低支持版本抬至 AstrBot 4.30.0、Python 3.12。旧版 AstrBot 上的人格解析双签名探测与 4 元组归一化全部下线，人格解析直接调用上游正式签名。
@@ -220,7 +246,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ### Added
 
-- **ElevenLabs v4 / v4 Turbo TTS 供应商**：新增对 ElevenLabs 的支持。合成走 `POST /v1/text-to-speech/{voice_id}`（非流式 convert），鉴权用 `xi-api-key` 请求头（**非** Bearer）；默认模型显式传 `eleven_v4`（覆盖 ElevenLabs 平台默认的多语 `eleven_multilingual_v2`），可选 `eleven_v4_turbo`。v4 不支持 style/speed 滑块与 SSML，情绪/风格用文本内联方括号标签（如 `[whispering]`、`[excited][laughing]`、`[warm and happy]`），专有名词用 `/IPA/` 标注发音，停顿用 `<break time="1.5s" />`。
+- **ElevenLabs v4 / v4 Turbo TTS 供应商**：新增对 ElevenLabs 的支持。合成走 `POST /v1/text-to-speech/{voice_id}`（非流式 convert），鉴权用 `xi-api-key` 请求头（**非** Bearer）；默认模型显式传 `eleven_v4`（覆盖 ElevenLabs 平台默认的多语 `eleven_multilingual_v2`），可选 `eleven_v4_turbo`。情绪/风格用文本内联方括号标签（如 `[whispering]`、`[excited][laughing]`、`[warm and happy]`），专有名词用 `/IPA/` 标注发音，停顿用标点、短句或 `[short pause]`/`[long pause]` 控制。
 - **`output_format` 拆分为编码 + 采样率/码率（condition 联动）**：配置项 `output_codec` 选 `mp3` / `wav` / `opus`（仅容器格式，裸 PCM/ulaw/alaw 因 Record 无法播放已不暴露），按所选编码条件显示对应采样率/码率子项（mp3 采样率 22050/24000/44100 + 码率 32~192；wav 采样率 8k~48k；opus 固定 48k + 码率 32~192）；脏数据回落白名单内默认值。
 - **`voice_settings` 全部落配置**：`stability`、`similarity_boost`、`use_speaker_boost`；其余配置项含 `base_url`、`proxy`、`timeout`、`language_code`、`apply_text_normalization`(auto/on/off)、`seed`（>0 才发送）、`enable_logging`（零留存开关，仅企业版可用）、`use_pvc_as_ivc`（PVC 转 IVC）。
 - **发音词典 `pronunciation_dictionary_locators`**：`use_pronunciation_dictionary` 开关，开启后显示 `pronunciation_dictionary_id` + `pronunciation_dictionary_version`（按 ElevenLabs 引用形式 `[{pronunciation_dictionary_id, version_id}]` 发送），仿 Fish Audio 交互。

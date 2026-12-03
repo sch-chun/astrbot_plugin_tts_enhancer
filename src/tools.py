@@ -30,6 +30,7 @@ class SendVoiceTool(FunctionTool[AstrAgentContext]):
         description: 工具描述，向 AI 说明适用场景及功能。
         parameters: 工具参数定义，包含待转换文本及可选的目标会话。
     """
+
     tts_service: Any = None
     name: str = "send_voice_to_user"
     description: str = (
@@ -41,17 +42,14 @@ class SendVoiceTool(FunctionTool[AstrAgentContext]):
         default_factory=lambda: {
             "type": "object",
             "properties": {
-                "text": {
-                    "type": "string",
-                    "description": "需要转换为语音的文本内容。"
-                },
+                "text": {"type": "string", "description": "需要转换为语音的文本内容。"},
                 "session": {
                     "type": "string",
                     "description": (
                         "可选。留空则使用当前会话。"
                         "使用 'platform_id:message_type:session_id' 格式指定其他会话。"
                     ),
-                }
+                },
             },
             "required": ["text"],
         }
@@ -63,9 +61,7 @@ class SendVoiceTool(FunctionTool[AstrAgentContext]):
             raise ValueError("TTS Service is required")
 
     async def call(
-        self,
-        context: ContextWrapper[AstrAgentContext],
-        **kwargs
+        self, context: ContextWrapper[AstrAgentContext], **kwargs
     ) -> ToolExecResult:
         """执行语音发送操作。
 
@@ -108,7 +104,6 @@ class SendVoiceTool(FunctionTool[AstrAgentContext]):
         )
 
         if audio_component:
-            
             # 发送语音消息
             message_chain = MessageChain()
             message_chain.chain.append(audio_component)

@@ -10,6 +10,9 @@ from ._fish_audio import MAX_SPEED, MIN_SPEED, S2_MODELS, FishAudioAdapter
 class FishAudioS2Adapter(FishAudioAdapter):
     DISPLAY_NAME = "Fish Audio S2"
     SUPPORTED_MODELS = S2_MODELS
+    RETIRED_MODELS = {
+        "s2.1-pro-free": "Fish 官方由 s3-pro-free 取代",
+    }
 
     def __init__(self, entry: dict) -> None:
         super().__init__(entry)

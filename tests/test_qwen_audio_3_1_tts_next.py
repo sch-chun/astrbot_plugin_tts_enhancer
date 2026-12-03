@@ -174,7 +174,7 @@ async def test_call_api_with_reference_uses_voice1(monkeypatch, tmp_path):
     client, captured = _capture_post(monkeypatch)
     entry = _make_entry(tmp_path, voice_sample=["files/voice.wav"], format="mp3")
     adapter = QwenAudio3_1TTSNextAdapter(entry)
-    prompt = '@voice1 用开心的语气说：“今天天气真好。”背景音是轻柔的海浪声。'
+    prompt = "@voice1 用开心的语气说：“今天天气真好。”背景音是轻柔的海浪声。"
     result = await adapter.call_api("台词", {"text_prompt": prompt}, entry)
 
     assert result == "/tmp/out.mp3"
@@ -197,7 +197,10 @@ async def test_text_prompt_passed_through_without_template(monkeypatch, tmp_path
     prompt = "雨夜旁白。@voice1 说：“有些话说不出口。”背景声：窗外细雨。"
     await adapter.call_api("原文", {"text_prompt": prompt}, entry)
     # 无参考音频时 @voiceN 作为兜底被剥离（场景文档本应指导模型不写）
-    assert captured["input"]["text_prompt"] == "雨夜旁白。说：“有些话说不出口。”背景声：窗外细雨。"
+    assert (
+        captured["input"]["text_prompt"]
+        == "雨夜旁白。说：“有些话说不出口。”背景声：窗外细雨。"
+    )
 
 
 @pytest.mark.asyncio
@@ -424,9 +427,7 @@ def test_reference_duration_over_limit_auto_trims(monkeypatch, tmp_path):
     monkeypatch.setattr(f"{mod}.trim_audio_to_max", fake_trim)
 
     adapter = _prepare(
-        QwenAudio3_1TTSNextAdapter(
-            _make_entry(tmp_path, voice_sample=["voice.wav"])
-        )
+        QwenAudio3_1TTSNextAdapter(_make_entry(tmp_path, voice_sample=["voice.wav"]))
     )
     assert adapter._voice_data_url is not None
     # 时长截断发生，目标 30s（函数内 margin 0.5 → 29.5s）
@@ -450,9 +451,7 @@ def test_reference_size_over_limit_auto_trims(monkeypatch, tmp_path):
     monkeypatch.setattr(QwenAudio3_1TTSNextAdapter, "MAX_VOICE_BASE64_BYTES", 100)
 
     adapter = _prepare(
-        QwenAudio3_1TTSNextAdapter(
-            _make_entry(tmp_path, voice_sample=["big.wav"])
-        )
+        QwenAudio3_1TTSNextAdapter(_make_entry(tmp_path, voice_sample=["big.wav"]))
     )
     assert adapter._voice_data_url is not None
     assert len(calls) >= 1  # 二次截断被调用
@@ -482,9 +481,7 @@ def test_cache_key_includes_limits_and_writes_atomically(monkeypatch, tmp_path):
     assert "_raw" not in name
 
     # 调小上限后应写入新键，而不是复用旧缓存
-    monkeypatch.setattr(
-        QwenAudio3_1TTSNextAdapter, "MAX_VOICE_BASE64_BYTES", 1024
-    )
+    monkeypatch.setattr(QwenAudio3_1TTSNextAdapter, "MAX_VOICE_BASE64_BYTES", 1024)
     _prepare(
         QwenAudio3_1TTSNextAdapter(_make_entry(tmp_path, voice_sample=["voice.wav"]))
     )
@@ -506,7 +503,9 @@ async def test_cache_hit_skips_duration_probe(monkeypatch, tmp_path):
     probes = []
     monkeypatch.setattr(f"{mod}.get_audio_duration", lambda p: probes.append(p))
 
-    adapter = QwenAudio3_1TTSNextAdapter(_make_entry(tmp_path, voice_sample=["voice.wav"]))
+    adapter = QwenAudio3_1TTSNextAdapter(
+        _make_entry(tmp_path, voice_sample=["voice.wav"])
+    )
     await adapter.ensure_voice_sample_ready()
     assert adapter._voice_data_url is not None
     assert probes, "首次（未命中）应探测时长"
@@ -529,7 +528,9 @@ async def test_corrupt_cache_is_deleted_and_reencoded(monkeypatch, tmp_path):
     mod = "astrbot_plugin_tts_enhancer.providers.qwen_audio_3_1_tts_next"
     monkeypatch.setattr(f"{mod}.get_audio_duration", lambda p: None)
 
-    adapter = QwenAudio3_1TTSNextAdapter(_make_entry(tmp_path, voice_sample=["voice.wav"]))
+    adapter = QwenAudio3_1TTSNextAdapter(
+        _make_entry(tmp_path, voice_sample=["voice.wav"])
+    )
     await adapter.ensure_voice_sample_ready()
     cache_dir = tmp_path / "cache" / "qwen_audio_3_1_tts_next"
     cache_files = list(cache_dir.glob("*.b64"))
@@ -556,9 +557,7 @@ def test_reference_duration_unreadable_degrades(monkeypatch, tmp_path):
     monkeypatch.setattr(f"{mod}.trim_audio_to_max", fake_trim)
 
     adapter = _prepare(
-        QwenAudio3_1TTSNextAdapter(
-            _make_entry(tmp_path, voice_sample=["voice.wav"])
-        )
+        QwenAudio3_1TTSNextAdapter(_make_entry(tmp_path, voice_sample=["voice.wav"]))
     )
     assert adapter._voice_data_url is not None
     assert calls == []  # 未尝试因时长截断
@@ -580,9 +579,7 @@ def test_reference_trim_failure_degrades(monkeypatch, tmp_path):
     monkeypatch.setattr(f"{mod}.trim_audio_to_max", failing_trim)
 
     adapter = _prepare(
-        QwenAudio3_1TTSNextAdapter(
-            _make_entry(tmp_path, voice_sample=["voice.wav"])
-        )
+        QwenAudio3_1TTSNextAdapter(_make_entry(tmp_path, voice_sample=["voice.wav"]))
     )
     assert adapter._voice_data_url is not None
     encoded = adapter._voice_data_url.split(",", 1)[1]
@@ -660,10 +657,13 @@ async def test_boolean_code_is_not_success(monkeypatch, tmp_path):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("payload", [
-    {"code": "CLIENT_ERROR", "message": "bad request"},
-    {"error": "server_busy"},
-])
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"code": "CLIENT_ERROR", "message": "bad request"},
+        {"error": "server_busy"},
+    ],
+)
 async def test_http_200_with_business_error_short_circuits(
     monkeypatch, tmp_path, payload
 ):
@@ -680,7 +680,7 @@ async def test_http_200_with_business_error_short_circuits(
 async def test_timeout_returns_empty(monkeypatch, tmp_path):
     import httpx
 
-    client = _install(
+    _install(
         monkeypatch,
         _FakeClient(post_exc=httpx.TimeoutException("timeout")),
     )
@@ -714,7 +714,9 @@ async def test_prompt_over_limit_short_circuits(monkeypatch, tmp_path):
     entry = _make_entry(tmp_path)
     adapter = QwenAudio3_1TTSNextAdapter(entry)
     long_prompt = "字" * 3100
-    assert await adapter.call_api(long_prompt, {"text_prompt": long_prompt}, entry) == ""
+    assert (
+        await adapter.call_api(long_prompt, {"text_prompt": long_prompt}, entry) == ""
+    )
     assert client.post_calls == []
 
 
@@ -751,7 +753,10 @@ async def test_reference_error_logs_actionable_hint(monkeypatch, tmp_path, caplo
         monkeypatch,
         _FakeClient(
             post_resp=_FakeResponse(
-                {"code": "CLIENT_ERROR", "message": "reference audio duration exceeds 30s"},
+                {
+                    "code": "CLIENT_ERROR",
+                    "message": "reference audio duration exceeds 30s",
+                },
                 status_code=400,
             )
         ),

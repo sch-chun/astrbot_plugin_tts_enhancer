@@ -4,7 +4,9 @@
 以及 call_api 在 httpx 被 mock 时的行为（含发音词典、格式相关编码参数）。
 """
 
+import json
 import os
+from pathlib import Path
 
 import pytest
 from astrbot_plugin_tts_enhancer.providers import ProviderFactory
@@ -100,6 +102,14 @@ def test_sanitize_drops_out_of_range_speed():
     assert out == {"text": "hi"}
 
 
+def test_config_template_has_no_free_tier():
+    root = Path(__file__).resolve().parents[1]
+    schema = json.loads((root / "_conf_schema.json").read_text(encoding="utf-8"))
+    model = schema["providers"]["templates"]["fish_audio_s2"]["items"]["model"]
+    assert model["default"] == "s2.1-pro"
+    assert model["options"] == ["s2.1-pro", "s2-pro"]
+
+
 # ---------- 纯逻辑 ----------
 
 
@@ -114,7 +124,7 @@ def test_http_kwargs_injects_proxy():
 
 @pytest.mark.asyncio
 async def test_model_fallback_for_unknown(tmp_path, monkeypatch):
-    # 未知模型应回退到 s2.1-pro-free（S2_MODELS[1]）
+    # 未知模型应回退到默认的 s2.1-pro
     adapter = _make_adapter(model="bogus")
     entry = dict(adapter.entry, _data_dir=str(tmp_path))
     fake = _FakeClient(_FakeResp(b"\x00\x01" * 100))
@@ -124,7 +134,29 @@ async def test_model_fallback_for_unknown(tmp_path, monkeypatch):
     )
     path = await adapter.call_api(text="hi", raw_params={}, config=entry)
     assert path
-    assert fake.last_kwargs["headers"]["model"] == "s2.1-pro-free"
+    assert fake.last_kwargs["headers"]["model"] == "s2.1-pro"
+
+
+@pytest.mark.asyncio
+async def test_retired_free_model_rejected(monkeypatch):
+    # s2.1-pro-free 已下线：必须显式失败，不能静默回退到付费模型
+    adapter = _make_adapter(model="s2.1-pro-free")
+    entry = dict(adapter.entry, _data_dir="/tmp/x")
+    called = {"post": False}
+
+    class _RecordingClient(_FakeClient):
+        async def post(self, *a, **k):
+            called["post"] = True
+            return await super().post(*a, **k)
+
+    fake = _RecordingClient(_FakeResp(b"\x00\x01" * 100))
+    monkeypatch.setattr(
+        "astrbot_plugin_tts_enhancer.providers._fish_audio.httpx.AsyncClient",
+        lambda *a, **k: fake,
+    )
+    path = await adapter.call_api(text="hi", raw_params={}, config=entry)
+    assert path == ""
+    assert called["post"] is False
 
 
 # ---------- call_api (mock httpx) ----------
@@ -188,7 +220,7 @@ async def test_call_api_saves_audio(tmp_path, monkeypatch):
     # 校验 model 头与 Bearer 鉴权
     headers = fake.last_kwargs["headers"]
     assert headers["Authorization"] == "Bearer test-key"
-    assert headers["model"] == "s2.1-pro-free"
+    assert headers["model"] == "s2.1-pro"
     # 校验 prosody / speed 进入请求体
     payload = fake.last_kwargs["json"]
     assert payload["text"] == "你好"

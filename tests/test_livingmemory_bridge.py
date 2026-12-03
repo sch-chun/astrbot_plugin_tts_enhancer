@@ -508,13 +508,9 @@ def test_scope_user_mode_group_with_sender_id():
     # 群聊 umo 只含群 ID，透传真实 sender_id 才能解析出 user:qq:<sender>
     cfg = {"filtering_settings": {"memory_scope_mode": "user"}}
     umo = "qq:group:gid"
-    assert (
-        resolve_memory_scope(cfg, umo, sender_id="123") == "livingmemory:user:qq:123"
-    )
+    assert resolve_memory_scope(cfg, umo, sender_id="123") == "livingmemory:user:qq:123"
     # 不传 sender_id（旧行为）退化为群 umo，证明修复前后差异
-    assert (
-        resolve_memory_scope(cfg, umo) == "livingmemory:user:qq:qq:group:gid"
-    )
+    assert resolve_memory_scope(cfg, umo) == "livingmemory:user:qq:qq:group:gid"
 
 
 def test_whitelist_group_uses_passed_sender_id():
@@ -562,9 +558,7 @@ async def test_recall_for_tts_missing_config_manager_skips(monkeypatch):
     star = FakeStar("astrbot_plugin_livingmemory", "LivingMemory", star_cls=lm)
     b = LivingMemoryBridge(FakeContext([star]))
     monkeypatch.setattr(bridge, "get_lm_persona_id", _persona_none)
-    out = await b.recall_for_tts(
-        event=FakeEvent("qq:friend:123"), query="x", top_k=5
-    )
+    out = await b.recall_for_tts(event=FakeEvent("qq:friend:123"), query="x", top_k=5)
     assert out == ""
     assert engine.calls == []
 
@@ -576,7 +570,5 @@ async def test_recall_for_tts_none_config_manager_skips(monkeypatch):
     star = FakeStar("astrbot_plugin_livingmemory", "LivingMemory", star_cls=lm)
     b = LivingMemoryBridge(FakeContext([star]))
     monkeypatch.setattr(bridge, "get_lm_persona_id", _persona_none)
-    out = await b.recall_for_tts(
-        event=FakeEvent("qq:friend:123"), query="x", top_k=5
-    )
+    out = await b.recall_for_tts(event=FakeEvent("qq:friend:123"), query="x", top_k=5)
     assert out == ""

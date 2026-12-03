@@ -84,9 +84,7 @@ def test_over_limit_auto_trims(monkeypatch, tmp_path):
     monkeypatch.setattr(MimoV2_5TTSAdapter, "MAX_VOICE_BASE64_BYTES", 100)
 
     adapter = _prepare(
-        MimoV2_5TTSAdapter(
-            _make_entry(tmp_path, voice_sample=["big.wav"])
-        )
+        MimoV2_5TTSAdapter(_make_entry(tmp_path, voice_sample=["big.wav"]))
     )
     assert adapter._voice_data_url is not None
     assert len(calls) >= 1
@@ -105,9 +103,7 @@ def test_duration_unreadable_degrades(monkeypatch, tmp_path):
     monkeypatch.setattr(MimoV2_5TTSAdapter, "MAX_VOICE_BASE64_BYTES", 4)
 
     adapter = _prepare(
-        MimoV2_5TTSAdapter(
-            _make_entry(tmp_path, voice_sample=["voice.wav"])
-        )
+        MimoV2_5TTSAdapter(_make_entry(tmp_path, voice_sample=["voice.wav"]))
     )
     assert adapter._voice_data_url is not None
     assert calls == []
@@ -129,9 +125,7 @@ def test_trim_failure_degrades(monkeypatch, tmp_path):
     monkeypatch.setattr(MimoV2_5TTSAdapter, "MAX_VOICE_BASE64_BYTES", 4)
 
     adapter = _prepare(
-        MimoV2_5TTSAdapter(
-            _make_entry(tmp_path, voice_sample=["voice.wav"])
-        )
+        MimoV2_5TTSAdapter(_make_entry(tmp_path, voice_sample=["voice.wav"]))
     )
     encoded = adapter._voice_data_url.split(",", 1)[1]
     assert base64.b64decode(encoded) == b"RIFFdata"

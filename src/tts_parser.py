@@ -95,11 +95,11 @@ def split_by_tts_tags(text: str) -> list[dict]:
         # 查找与当前开始标签配对的结束标签
         end = text.find(TTS_END_TAG, start + len(TTS_START_TAG))
         if end == -1:
-            _append_text_segment(segments, text[start + len(TTS_START_TAG):])
+            _append_text_segment(segments, text[start + len(TTS_START_TAG) :])
             break
 
         # 提取标签内容并清理首尾边界分隔符及空白
-        tts_content = text[start + len(TTS_START_TAG): end].strip()
+        tts_content = text[start + len(TTS_START_TAG) : end].strip()
         tts_content = _trim_boundary_separators(
             _trim_boundary_separators(tts_content, leading=True),
         ).strip()
