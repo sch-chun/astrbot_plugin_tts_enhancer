@@ -108,6 +108,8 @@ Per provider:
 | **Volcengine Seed TTS 3.0** | doubao-seed-tts-3.0 (fixed) | Inline Tags + natural-language instructions | ✅ | ✅ | ✅ (official console) | 16 | 119 + auto | ❌ |
 | **Bailian Qwen Audio 3.1 TTS Next** | qwen-audio-3.1-tts-next | Natural-language scene description (voice / emotion / effects) | ❌ | ❌ | ❌ | ❌ | Chinese, English | ❌ |
 
+> The “Languages” column counts the languages officially supported by the model, not the plugin's normalization coverage. Fish S2 lists 13 and S3 lists 68 (4 tiers); the difference comes from the models themselves, not from differing definitions.
+
 > StepFun's cloned voices are **read-only preview** (clone in the official playground and they appear automatically); voice design is done at the official studio — the plugin performs no write operations.
 
 > Seed TTS 3.0 reuses an existing account slot when an existing voice ID is supplied. A custom voice ID is a postpaid slot whose fee is charged on the first formal synthesis. The plugin supports manual cloning and single-voice status queries, while voice design opens the official console. Purchased Mega voice-slot listing is not integrated because it uses different OpenAPI authentication.

@@ -45,7 +45,7 @@ class FishAudioDrama3Adapter(FishAudioAdapter):
                         "type": "string",
                         "description": (
                             "BCP-47 语言标签，仅控制数字/日期/单位读法，不改变口音；"
-                            "混合语种文本建议留空。"
+                            "混合语种文本建议留空。纯日文（只有汉字、无假名）请传 ja。"
                         ),
                     },
                 },

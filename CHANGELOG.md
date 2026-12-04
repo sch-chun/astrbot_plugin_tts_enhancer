@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 - **S2 默认模型**：由 `s2.1-pro-free` 改为 `s2.1-pro`；选项收敛为 `s2.1-pro` / `s2-pro`。
 - **延迟解析**：新增 `_resolve_latency()` 统一校验；S2 / Drama 3 保持默认 `normal`，S3 默认 `balanced`。
 - **配置与文案**：S2 的模型提示改为引导使用 Fish Audio S3 免费档；四语 i18n 新增 S3 模板并更新 S2 提示；S3 模型提示移除价格与「可从 S2 复制」，豆包、S2、S3、Drama 3 的模板 hint 压到 15 字以内。
+- **`language` 本地校验**：按官方 `TTSRequest.language` 契约（最长 35 位、字符集 `[A-Za-z0-9_-]`）在 Fish 公共请求层先行校验与过滤，非法值直接拒绝并提示重填，避免越界后上游 400 在用户侧只表现为「没声音」。
+- **纯日文提示**：S2 与 Drama 3 的 `language` 工具描述、SubAgent 提示词与 S2 能力文档补充「纯日文（只有汉字、无假名）请传 `ja`」，与 S3 口径对齐。
+- **CI 与口径脚注**：GitHub Actions 的 `pytest` job 增加 `ruff check .` 与 `ruff format --check .`，`requirements-tests.txt` 锁定 `ruff==0.15.22`；四语 README 的供应商表补充「语种」列口径脚注（模型官方支持语言总数，S2 13 种 vs S3 68 种四档）。
 
 ### Upgrade notes
 

@@ -1,5 +1,6 @@
 """Fish Audio Text-to-Speech 公共适配器。"""
 
+import re
 from typing import Any
 
 import httpx
@@ -15,6 +16,9 @@ S2_MODELS = ("s2.1-pro", "s2-pro")
 MIN_SPEED = 0.5
 MAX_SPEED = 2.0
 LATENCIES = ("low", "normal", "balanced")
+# 官方 TTSRequest.language：maxLength 35，pattern ^[A-Za-z0-9_-]*$（空串等同留空）。
+# 越界会 400，而 call_api 对 400 只记日志返回空串，用户侧只会看到「没声音」，故本地先拦。
+LANGUAGE_RE = re.compile(r"[A-Za-z0-9_-]{0,35}")
 
 
 class FishAudioAdapter(TTSProviderAdapter):
@@ -64,8 +68,14 @@ class FishAudioAdapter(TTSProviderAdapter):
             if self._as_float(params["volume"]) is None:
                 return False, "volume 必须是数字"
         if "language" in params and params["language"] is not None:
-            if not isinstance(params["language"], str):
+            language = params["language"]
+            if not isinstance(language, str):
                 return False, "language 必须是字符串"
+            if not LANGUAGE_RE.fullmatch(language.strip()):
+                return (
+                    False,
+                    "language 必须是 ≤35 位的 BCP-47 标签（仅字母、数字、- 或 _）",
+                )
         return True, ""
 
     def sanitize_params(self, params: dict) -> dict:
@@ -77,8 +87,10 @@ class FishAudioAdapter(TTSProviderAdapter):
         if volume is not None:
             out["volume"] = volume
         language = params.get("language")
-        if language and isinstance(language, str) and language.strip():
-            out["language"] = language.strip()
+        if isinstance(language, str):
+            lang = language.strip()
+            if lang and LANGUAGE_RE.fullmatch(lang):
+                out["language"] = lang
         return out
 
     def _http_kwargs(self, timeout: int) -> dict:

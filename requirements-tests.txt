@@ -13,3 +13,6 @@ pydub
 # ProviderFactory._discover_adapters 会 import 全部 providers/*.py，
 # 任一适配器 import 失败都会让注册表用例变红，故显式声明比赌传递依赖稳。
 httpx
+
+# ruff：CI 与本地共用的 lint / format 基线，锁版本避免规则漂移。
+ruff==0.15.22

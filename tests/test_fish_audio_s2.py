@@ -88,6 +88,38 @@ def test_validate_rejects_bad_speed():
     assert adapter.validate_params({"speed": 1.0}) == (True, "")
 
 
+def test_validate_rejects_bad_language():
+    adapter = _make_adapter()
+    for valid in ("zh-CN", "ja", "auto", " zh_CN ", ""):
+        assert adapter.validate_params({"language": valid}) == (True, "")
+    for invalid in (5, "x" * 36, "zh CN", "中文", "zh.CN"):
+        ok, message = adapter.validate_params({"language": invalid})
+        assert ok is False
+        assert "language" in message
+
+
+def test_sanitize_drops_bad_language():
+    adapter = _make_adapter()
+    assert adapter.sanitize_params({"text": "hi", "language": " zh-CN "}) == {
+        "text": "hi",
+        "language": "zh-CN",
+    }
+    assert adapter.sanitize_params({"text": "hi", "language": "zh CN"}) == {
+        "text": "hi"
+    }
+
+
+def test_language_notes_pure_japanese():
+    adapter = _make_adapter()
+    language_description = adapter.get_tool_schema().parameters["properties"][
+        "language"
+    ]["description"]
+    assert "纯日文" in language_description
+    assert "ja" in language_description
+    assert "纯日文" in adapter.get_subagent_system_prompt()
+    assert "纯日文" in adapter.docs_content
+
+
 def test_sanitize_only_allowed_keys():
     adapter = _make_adapter()
     out = adapter.sanitize_params(

@@ -92,6 +92,29 @@ def test_validate_rejects_bad_speed():
     )
 
 
+def test_validate_rejects_bad_language():
+    adapter = _make_adapter()
+    # 官方 TTSRequest.language：maxLength 35，pattern ^[A-Za-z0-9_-]*$
+    for valid in ("zh-CN", "es-MX", "ja", "auto", " zh_CN ", ""):
+        assert adapter.validate_params({"language": valid}) == (True, "")
+    for invalid in (5, "x" * 36, "zh CN", "中文", "zh.CN"):
+        ok, message = adapter.validate_params({"language": invalid})
+        assert ok is False
+        assert "language" in message
+
+
+def test_sanitize_drops_bad_language():
+    adapter = _make_adapter()
+    assert adapter.sanitize_params({"text": "hi", "language": " zh-CN "}) == {
+        "text": "hi",
+        "language": "zh-CN",
+    }
+    for invalid in ("x" * 36, "zh CN", 5):
+        assert adapter.sanitize_params({"text": "hi", "language": invalid}) == {
+            "text": "hi"
+        }
+
+
 def test_sanitize_only_allowed_keys():
     adapter = _make_adapter()
     out = adapter.sanitize_params(
