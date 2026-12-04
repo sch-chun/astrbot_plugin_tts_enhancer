@@ -51,7 +51,7 @@ class TTSProviderAdapter(ABC):
 
     def __init__(self, entry: dict) -> None:
         """初始化 TTS 供应商适配器
-        
+
         Args:
             entry (dict): 包含 TTS 供应商配置信息的字典，必须包含 __template_key 字段
                          用于标识和加载对应的文档模板
@@ -70,10 +70,10 @@ class TTSProviderAdapter(ABC):
 
     def _load_docs(self) -> str:
         """根据 docs_key 加载对应的 Markdown 文档
-        
+
         从 docs 目录下加载与 docs_key 同名的 markdown 文档文件。
         如果文档不存在，返回空字符串。
-        
+
         Returns:
             str: 文档内容字符串，如果文档不存在则返回空字符串
         """
@@ -86,13 +86,13 @@ class TTSProviderAdapter(ABC):
     @abstractmethod
     def get_subagent_system_prompt(self) -> str:
         """生成 SubAgent 的系统提示词
-        
+
         根据原始 TTS 文本生成适合 SubAgent 使用的系统提示词。
         提示词应该包含必要的上下文信息和指导。
-        
+
         Args:
             raw_tts_text (str): 原始的 TTS 文本内容
-            
+
         Returns:
             str: 生成的系统提示词
         """
@@ -101,10 +101,10 @@ class TTSProviderAdapter(ABC):
     @abstractmethod
     def get_tool_schema(self) -> Optional[FunctionTool]:
         """返回用于 TTS 参数增强的 Function Tool
-        
+
         返回一个 FunctionTool 实例，用于增强 TTS 参数。
         如果适配器不支持 Function Calling，可以返回 None 或重写此方法。
-        
+
         Returns:
             Optional[FunctionTool]: FunctionTool 实例或 None
         """
@@ -164,16 +164,16 @@ class TTSProviderAdapter(ABC):
         self, text: str, raw_params: dict, config: dict, voice_id: Optional[str] = None
     ) -> str:
         """调用 TTS API
-        
+
         调用具体的 TTS 服务 API 进行语音合成。
         这是一个异步方法，需要实现具体的 API 调用逻辑。
-        
+
         Args:
             text (str): 要合成的文本内容
             raw_params (dict): 原始的 TTS 参数
             config (dict): API 配置信息
             voice_id (Optional[str]): 显示传入的音色 ID，覆盖 config 中的音色 ID 用于音色预览等功能
-            
+
         Returns:
             str: 合成后的音频文件路径或音频内容
         """
@@ -281,13 +281,13 @@ class TTSProviderAdapter(ABC):
 
     def validate_params(self, params: dict) -> tuple[bool, str]:
         """验证 TTS 参数是否合法
-        
+
         对传入的 TTS 参数进行验证，确保参数符合要求。
         子类可以重写此方法实现具体的参数验证逻辑。
-        
+
         Args:
             params (dict): 需要验证的 TTS 参数字典
-            
+
         Returns:
             tuple[bool, str]: 验证结果，第一个元素表示是否验证通过，
                               第二个元素是错误信息（验证失败时）或空字符串
@@ -296,13 +296,13 @@ class TTSProviderAdapter(ABC):
 
     def sanitize_params(self, params: dict) -> dict:
         """清洗 TTS 参数
-        
+
         对传入的 TTS 参数进行清洗和规范化处理，确保参数符合 API 要求。
         子类可以重写此方法实现具体的参数清洗逻辑。
-        
+
         Args:
             params (dict): 需要清洗的 TTS 参数字典
-            
+
         Returns:
             dict: 清洗后的参数字典
         """
@@ -317,10 +317,10 @@ class TTSProviderAdapter(ABC):
         voice_id: str,
         min_len: int = 8,
         max_len: int = 256,
-        pattern: str = r'^[A-Za-z][A-Za-z0-9\-_]*[A-Za-z0-9]$'
+        pattern: str = r"^[A-Za-z][A-Za-z0-9\-_]*[A-Za-z0-9]$",
     ) -> None:
         """校验 voice_id 格式
-        
+
         默认：8-256个字符，以字母开头，只允许字母、数字、连字符和下划线，以字母或数字结尾。
         可通过参数自定义规则。
 
@@ -333,7 +333,9 @@ class TTSProviderAdapter(ABC):
         if not voice_id:
             return  # 允许空值，由调用方决定是否必填
         if not (min_len <= len(voice_id) <= max_len):
-            raise ValueError(f"voice_id 长度必须为 {min_len} ~ {max_len}，当前 {len(voice_id)}")
+            raise ValueError(
+                f"voice_id 长度必须为 {min_len} ~ {max_len}，当前 {len(voice_id)}"
+            )
         if not re.match(pattern, voice_id):
             raise ValueError(f"voice_id 格式不合法，必须匹配正则表达式：{pattern}")
 
@@ -353,7 +355,6 @@ class TTSProviderAdapter(ABC):
             return 0
         count = 0
         for ch in text:
-
             # 'W' = 宽（CJK 汉字/假名/韩文/多数 emoji），'F' = 全角（全角标点与全角字母）
             if unicodedata.east_asian_width(ch) in ("W", "F"):
                 count += 2
@@ -366,10 +367,10 @@ class TTSProviderAdapter(ABC):
         text: Optional[str],
         min_len: int = 0,
         max_len: int = 200,
-        field_name: str = "文本"
+        field_name: str = "文本",
     ) -> None:
         """校验文本长度（使用 _count_text_chars 方法计算）
-        
+
         Args:
             text (Optional[str]): 需要校验的文本内容
             min_len (int): 文本最小长度，默认 0
@@ -381,4 +382,6 @@ class TTSProviderAdapter(ABC):
 
         char_count = self._count_text_chars(text)
         if not (min_len <= char_count <= max_len):
-            raise ValueError(f"{field_name} 长度必须为 {min_len} ~ {max_len}，当前 {char_count}")
+            raise ValueError(
+                f"{field_name} 长度必须为 {min_len} ~ {max_len}，当前 {char_count}"
+            )

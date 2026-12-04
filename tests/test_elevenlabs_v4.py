@@ -54,7 +54,12 @@ def test_discovery():
 
 def test_docs_loaded():
     adapter = _make_adapter()
-    assert adapter.docs_content.strip(), "缺少能力文档 docs/elevenlabs_v4.md"
+    docs = adapter.docs_content
+    assert docs.strip(), "缺少能力文档 docs/elevenlabs_v4.md"
+    assert "## 2. 示例" in docs
+    assert "style/speed" not in docs
+    assert "SSML" not in docs
+    assert "<break" not in docs
 
 
 def test_tool_schema_contract():
@@ -64,6 +69,10 @@ def test_tool_schema_contract():
     assert tool.name == "tts_enhance"
     assert "text" in tool.parameters["properties"]
     assert "text" in tool.parameters["required"]
+    text_desc = tool.parameters["properties"]["text"]["description"]
+    assert "short pause" in text_desc
+    assert "break" not in text_desc.lower()
+    assert "SSML" not in text_desc
 
 
 def test_language_code_is_free_string():
@@ -144,7 +153,11 @@ def test_tool_schema_with_audio_effects_unwarmed_drops_schema(monkeypatch):
 
 def test_system_prompt_nonempty():
     adapter = _make_adapter()
-    assert adapter.get_subagent_system_prompt().strip()
+    prompt = adapter.get_subagent_system_prompt()
+    assert prompt.strip()
+    assert "short pause" in prompt
+    assert "break" not in prompt.lower()
+    assert "SSML" not in prompt
 
 
 def test_system_prompt_without_audio_effects_has_no_fx_block():
@@ -371,7 +384,9 @@ def test_fetch_catalog_success_populates_class_cache(catalog_clean, monkeypatch)
     }
 
 
-def test_fetch_catalog_failure_returns_none_and_drops_params(catalog_clean, monkeypatch):
+def test_fetch_catalog_failure_returns_none_and_drops_params(
+    catalog_clean, monkeypatch
+):
     async def _boom_get(self, *a, **k):
         raise RuntimeError("network down")
 
@@ -386,9 +401,7 @@ def test_fetch_catalog_failure_returns_none_and_drops_params(catalog_clean, monk
     # 失败不写缓存，_get_catalog 返回 None，audio_effects 参数从 schema/提示词消失
     assert _make_adapter()._get_catalog() is None
     props = (
-        _make_adapter(use_audio_effects=True)
-        .get_tool_schema()
-        .parameters["properties"]
+        _make_adapter(use_audio_effects=True).get_tool_schema().parameters["properties"]
     )
     assert "filter_preset_id" not in props
     assert "pan" not in props
@@ -646,19 +659,25 @@ def test_fetch_catalog_default_timeout(catalog_clean, monkeypatch):
 async def test_ensure_catalog_ready_noop_when_disabled(catalog_clean, monkeypatch):
     # 未开启 use_audio_effects 时直接返回，绝不触发拉取
     called = []
+
     async def boom(self):
         called.append(1)
+
     monkeypatch.setattr(ElevenLabsV4Adapter, "_fetch_catalog", boom)
     await _make_adapter().ensure_catalog_ready(timeout=1)
     assert called == []
 
 
 @pytest.mark.asyncio
-async def test_ensure_catalog_ready_skips_when_already_cached(catalog_clean, monkeypatch):
+async def test_ensure_catalog_ready_skips_when_already_cached(
+    catalog_clean, monkeypatch
+):
     # 缓存已命中 → 不触发拉取，直接可用
     called = []
+
     async def boom(self):
         called.append(1)
+
     monkeypatch.setattr(ElevenLabsV4Adapter, "_fetch_catalog", boom)
     adapter = _make_adapter(use_audio_effects=True)
     key = adapter._catalog_key()
@@ -692,6 +711,7 @@ async def test_ensure_catalog_ready_timeout_keeps_warming(catalog_clean, monkeyp
     import asyncio
 
     state: dict = {}
+
     async def slow_fetch(self):
         await asyncio.sleep(0.4)
         key = self._catalog_key()
@@ -895,7 +915,9 @@ def test_error_references_audio_effects_true():
     # 官方 404 audio_effects 错误体：param 指明字段（顶层或嵌在 detail）
     resp = httpx.Response(
         404,
-        json={"detail": {"param": "audio_effects.environment_id", "message": "unknown id"}},
+        json={
+            "detail": {"param": "audio_effects.environment_id", "message": "unknown id"}
+        },
     )
     assert ElevenLabsV4Adapter._error_references_audio_effects(resp) is True
     resp_top = httpx.Response(404, json={"param": "audio_effects", "message": "x"})
@@ -907,7 +929,12 @@ def test_error_references_audio_effects_false_for_voice_param():
     # 也不应误判为 effect 错误触发重试
     resp = httpx.Response(
         404,
-        json={"detail": {"param": "voice_id", "message": "not found; check audio_effects usage"}},
+        json={
+            "detail": {
+                "param": "voice_id",
+                "message": "not found; check audio_effects usage",
+            }
+        },
     )
     assert ElevenLabsV4Adapter._error_references_audio_effects(resp) is False
 
@@ -952,7 +979,9 @@ async def test_call_api_voice_404_does_not_retry(tmp_path, monkeypatch):
     adapter = _make_adapter()
     entry = dict(ENTRY, _data_dir=str(tmp_path))
     # 404 但错误体 param 指向 voice_id（非 audio_effects）→ 不应剥除/重试
-    err = _make_status_error(404, {"detail": {"param": "voice_id", "message": "not found"}})
+    err = _make_status_error(
+        404, {"detail": {"param": "voice_id", "message": "not found"}}
+    )
     fake = _FakeClientAlwaysErr(err)
     monkeypatch.setattr(
         "astrbot_plugin_tts_enhancer.providers.elevenlabs_v4.httpx.AsyncClient",

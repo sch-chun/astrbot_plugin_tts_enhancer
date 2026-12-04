@@ -33,7 +33,7 @@ from .utils.audio import (
 
 class MimoV2_5TTSAdapter(TTSProviderAdapter):
     DISPLAY_NAME = "Mimo 2.5 TTS"
-    TOOL_EXTRA_FIELDS = frozenset({'instruction'})
+    TOOL_EXTRA_FIELDS = frozenset({"instruction"})
 
     """Xiaomi MiMo V2.5 TTS provider adapter.
 
@@ -273,7 +273,9 @@ class MimoV2_5TTSAdapter(TTSProviderAdapter):
         """
         model = model or self.MODEL_PRESET
         if model not in self.SUPPORTED_MODELS:
-            raise ValueError(f"不支持的 MiMo 模型: {model}，支持: {self.SUPPORTED_MODELS}")
+            raise ValueError(
+                f"不支持的 MiMo 模型: {model}，支持: {self.SUPPORTED_MODELS}"
+            )
         return model
 
     def _build_payload(
@@ -420,7 +422,9 @@ class MimoV2_5TTSAdapter(TTSProviderAdapter):
             instruction = None
 
         try:
-            payload = self._build_payload(final_text, instruction, voice_id, format_type)
+            payload = self._build_payload(
+                final_text, instruction, voice_id, format_type
+            )
         except ValueError as e:
             logger.error(f"[MiMo] {e}")
             return ""
@@ -437,20 +441,23 @@ class MimoV2_5TTSAdapter(TTSProviderAdapter):
                 data = resp.json()
 
             if isinstance(data, dict) and data.get("error"):
-                logger.error(
-                    f"[MiMo] API 错误: {http.extract_error_message(data)}"
-                )
+                logger.error(f"[MiMo] API 错误: {http.extract_error_message(data)}")
                 return ""
 
-            audio_data = data.get("choices", [{}])[0].get("message", {}).get(
-                "audio", {}
-            ).get("data")
+            audio_data = (
+                data.get("choices", [{}])[0]
+                .get("message", {})
+                .get("audio", {})
+                .get("data")
+            )
             if not audio_data:
                 logger.error(f"[MiMo] 响应中无音频数据: {data}")
                 return ""
 
             audio_bytes = base64.b64decode(audio_data)
-            return save_audio_bytes(config.get("_data_dir", ""), audio_bytes, format_type)
+            return save_audio_bytes(
+                config.get("_data_dir", ""), audio_bytes, format_type
+            )
 
         except httpx.TimeoutException:
             logger.error(f"[MiMo] API 超时 (timeout={timeout}s)")

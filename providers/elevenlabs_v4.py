@@ -8,7 +8,7 @@
 - 端点：``{base_url}/v1/text-to-speech/{voice_id}``（base_url 默认 api.elevenlabs.io）
 - 鉴权：``xi-api-key`` 请求头（**不是** Bearer）
 - 模型不在 body 默认，必须显式传 model_id（eleven_v4 / eleven_v4_turbo）
-- v4 不支持 style/speed 滑块与 SSML；情绪用文本内 [标签] 控制
+- v4 用文本内 [标签]、标点与大小写控制情绪、语气和停顿
 - output_format 由 codec + 采样率/码率组合（仅容器格式 mp3/wav/opus）
 - 音频效果（audio_effects）ID 通过 GET /v1/audio-effects/catalog 实时拉取
 """
@@ -92,7 +92,7 @@ class ElevenLabsV4Adapter(TTSProviderAdapter):
     def get_tool_schema(self) -> Any:
         """返回 tts_enhance 工具。
 
-        文本内联 [情绪标签] / /IPA/ / <break> 控制表达；audio_effects 仅在
+        文本内联 [情绪标签] / /IPA/ / 标点与音频标签控制表达；audio_effects 仅在
         use_audio_effects 开启时，通过实时拉取的 catalog 动态生成枚举。
 
         Returns:
@@ -105,7 +105,7 @@ class ElevenLabsV4Adapter(TTSProviderAdapter):
                     "合成文本（必填）。情绪/风格用方括号标签直接写进此处，"
                     "如 [whispering]、[excited][laughing]、[warm and happy]；"
                     "专有名词可用正斜杠包裹的 IPA 指定发音，如 /ˌbaɪoʊˈkemɪstri/；"
-                    '停顿可用 <break time="1.5s" />（最长 3s，v4 行为可能不稳定）。'
+                    "停顿用省略号、破折号、短句或 [short pause]/[long pause] 控制。"
                 ),
             },
             "language_code": {
@@ -178,7 +178,8 @@ class ElevenLabsV4Adapter(TTSProviderAdapter):
             "Eleven v4 通过文本内联方括号标签表达情绪与风格，请调用 `tts_enhance` 工具：\n"
             "- text 必填，为待合成文本；情绪/风格标签（如 [whispering]、[excited]、"
             "[warm and happy]）直接写进 text；\n"
-            '- 专有名词可用 /IPA/ 标注发音；停顿可用 <break time="1.5s" />；\n'
+            "- 专有名词可用 /IPA/ 标注发音；停顿用省略号、破折号、短句或 "
+            "[short pause]/[long pause] 控制；\n"
             "- 若工具提供了音频效果相关字段，请从 schema 枚举中选取填写；\n"
             "根据对话内容与情绪，为合适的句子加 [标签] 来表达语气/情绪。直接调用工具，不要额外解释。\n\n"
             "参考能力说明：\n"
@@ -402,7 +403,11 @@ class ElevenLabsV4Adapter(TTSProviderAdapter):
             return
         if self._get_catalog() is not None:
             return
-        t = timeout if isinstance(timeout, (int, float)) and timeout > 0 else self._catalog_fetch_timeout()
+        t = (
+            timeout
+            if isinstance(timeout, (int, float)) and timeout > 0
+            else self._catalog_fetch_timeout()
+        )
         task = asyncio.ensure_future(self.ensure_catalog_warm())
         # asyncio.wait 超时不会取消 pending 的 task，使其继续后台预热
         await asyncio.wait({task}, timeout=t)
@@ -692,7 +697,9 @@ class ElevenLabsV4Adapter(TTSProviderAdapter):
                 self._invalidate_catalog_cache()
                 payload.pop("audio_effects", None)
                 try:
-                    async with httpx.AsyncClient(**self._http_kwargs(timeout)) as client:
+                    async with httpx.AsyncClient(
+                        **self._http_kwargs(timeout)
+                    ) as client:
                         resp = await client.post(
                             url, params=params, headers=headers, json=payload
                         )

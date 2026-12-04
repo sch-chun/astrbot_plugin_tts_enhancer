@@ -452,7 +452,7 @@
           }
         },
         "fish_audio_s2": {
-          "hint": "角括弧の感情、自然言語記述、効果音と間",
+          "hint": "角括弧の感情と効果音・間",
           "name": "Fish Audio S2 Family",
           "display_name": {
             "description": "表示名",
@@ -472,7 +472,7 @@
           },
           "model": {
             "description": "モデル",
-            "hint": "s2.1/s2 シリーズ。s2.1-pro-freeは無料枠（TTFA/DPAの保証なし）。本番はs2.1-proを推奨"
+            "hint": "S2 シリーズ。無料枠は Fish Audio S3 の s3-pro-free に置き換えられました。無料で試す場合は Fish Audio S3 プロバイダーを使用してください"
           },
           "reference_id": {
             "description": "音声ID",
@@ -560,8 +560,86 @@
             "hint": "カンマ区切り（例：quality-guard）。空欄は既定値。既定値を維持することを推奨"
           }
         },
+        "fish_audio_s3": {
+          "hint": "S3 フラッグシップ：感情と部分指定タグ",
+          "name": "Fish Audio S3",
+          "display_name": {
+            "description": "表示名",
+            "hint": "同一タイプの複数プロバイダーを区別するため"
+          },
+          "priority": {
+            "description": "優先度",
+            "hint": "数値が小さいほど優先"
+          },
+          "persona_id": {
+            "description": "ペルソナ紐付け",
+            "hint": "このペルソナでのみ使用；空欄の場合は共通のフォールバック音色として使用"
+          },
+          "api_key": {
+            "description": "APIキー",
+            "hint": "Fish Audio APIキー"
+          },
+          "model": {
+            "description": "モデル",
+            "hint": "s3-pro-free は無料枠（fair-use、TTFA/DPA/ZDR 保証なし）。本番は s3-pro を推奨"
+          },
+          "reference_id": {
+            "description": "音色ID",
+            "hint": "Voice Library のモデルID。空欄ならデフォルト音色。S2 から移行する場合は元の音色IDをコピー。音色ライブラリ: https://fish.audio/discovery"
+          },
+          "format": {
+            "description": "出力形式"
+          },
+          "mp3_bitrate": {
+            "description": "MP3ビットレート",
+            "hint": "kbps、mp3 のみ"
+          },
+          "sample_rate": {
+            "description": "サンプルレート",
+            "hint": "Hz、wav/pcm のみ（8000/16000/24000/32000/44100）。mp3/opus では無視"
+          },
+          "opus_bitrate": {
+            "description": "Opusビットレート",
+            "hint": "bps、-1000 は自動、opus のみ"
+          },
+          "latency": {
+            "description": "レイテンシのトレードオフ",
+            "hint": "balanced は公式デフォルト。normal は最高品質。公式モデルカードで無料枠の low は不可と明記されているため提供しません"
+          },
+          "normalize": {
+            "description": "テキスト正規化",
+            "hint": "数字・日付・単位などを文脈に応じて読み上げ；デフォルト有効"
+          },
+          "timeout": {
+            "description": "タイムアウト",
+            "hint": "秒；長文では増やす"
+          },
+          "proxy": {
+            "description": "プロキシURL",
+            "hint": "任意；地域によっては必要、例 http://127.0.0.1:7890"
+          },
+          "use_pronunciation_dictionary": {
+            "description": "発音辞書を有効化"
+          },
+          "pronunciation_dictionary_id": {
+            "description": "辞書ID",
+            "hint": "正規表現 ^[A-Za-z0-9_-]{1,128}$"
+          },
+          "pronunciation_dictionary_version": {
+            "description": "辞書バージョン",
+            "hint": "明示必須（latest なし）；正規表現 ^[A-Za-z0-9_-]{1,128}$"
+          },
+          "normalize_loudness": {
+            "description": "ラウドネス正規化",
+            "hint": "デフォルト推奨"
+          },
+          "features": {
+            "description": "機能フラグ",
+            "hint": "カンマ区切り（例：quality-guard）。空欄は既定値。既定値を維持することを推奨"
+          }
+        },
         "fish_audio_drama_3": {
-          "hint": "自然言語の演技指示、効果音・間、部分指定タグ",
+          "hint": "演技指示と部分指定タグ",
           "name": "Fish Audio Drama 3",
           "display_name": {
             "description": "表示名",

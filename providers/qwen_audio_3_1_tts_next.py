@@ -156,7 +156,9 @@ class QwenAudio3_1TTSNextAdapter(TTSProviderAdapter):
         try:
             await asyncio.to_thread(self._prepare_voice_sample)
         except Exception as exc:  # noqa: BLE001
-            logger.warning(f"[QwenAudioNext] 参考音频准备失败（本次不带参考音频）: {exc}")
+            logger.warning(
+                f"[QwenAudioNext] 参考音频准备失败（本次不带参考音频）: {exc}"
+            )
 
     def _prepare_voice_sample(self) -> None:
         """预编码并缓存参考音频样本（同步重活，由 ensure_voice_sample_ready 调度）。
@@ -220,7 +222,9 @@ class QwenAudio3_1TTSNextAdapter(TTSProviderAdapter):
                         f"{AudioConstraints.QWEN_AUDIO_NEXT_MAX:.0f}s，已自动截断: {work_path.name}"
                     )
             except Exception as exc:
-                logger.warning(f"[QwenAudioNext] voice_sample 自动截断失败，回退原文件: {exc}")
+                logger.warning(
+                    f"[QwenAudioNext] voice_sample 自动截断失败，回退原文件: {exc}"
+                )
 
         encoded = base64.b64encode(work_path.read_bytes()).decode("ascii")
 
@@ -240,10 +244,7 @@ class QwenAudio3_1TTSNextAdapter(TTSProviderAdapter):
             # 线性估算：目标时长 = 当前时长 × (上限 / 实际大小) × 0.9 留余量
             target_sec = max(
                 1.0,
-                cur_duration
-                * self.MAX_VOICE_BASE64_BYTES
-                / encoded_bytes
-                * 0.9,
+                cur_duration * self.MAX_VOICE_BASE64_BYTES / encoded_bytes * 0.9,
             )
             try:
                 trimmed = trim_audio_to_max(
@@ -318,10 +319,18 @@ class QwenAudio3_1TTSNextAdapter(TTSProviderAdapter):
 
         # volume/rate 唯一来源为 tool；未填则不下发，由服务端用默认值（50 / 1.0）。
         volume = dynamic.get("volume")
-        if isinstance(volume, (int, float)) and not isinstance(volume, bool) and 0 <= volume <= 100:
+        if (
+            isinstance(volume, (int, float))
+            and not isinstance(volume, bool)
+            and 0 <= volume <= 100
+        ):
             input_obj["volume"] = volume
         rate = dynamic.get("rate")
-        if isinstance(rate, (int, float)) and not isinstance(rate, bool) and 0.5 <= rate <= 2.0:
+        if (
+            isinstance(rate, (int, float))
+            and not isinstance(rate, bool)
+            and 0.5 <= rate <= 2.0
+        ):
             input_obj["rate"] = rate
 
         # seed 语义（本适配器，与其他供应商**不同**，勿混用）：
@@ -360,7 +369,9 @@ class QwenAudio3_1TTSNextAdapter(TTSProviderAdapter):
     def _normalize_format(cls, config: dict) -> str:
         fmt = config.get("format") or cls.DEFAULT_FORMAT
         if fmt not in cls.VALID_FORMATS:
-            logger.warning(f"[QwenAudioNext] 不支持的格式 {fmt}，回退到 {cls.DEFAULT_FORMAT}")
+            logger.warning(
+                f"[QwenAudioNext] 不支持的格式 {fmt}，回退到 {cls.DEFAULT_FORMAT}"
+            )
             return cls.DEFAULT_FORMAT
         return fmt
 
@@ -487,7 +498,11 @@ class QwenAudio3_1TTSNextAdapter(TTSProviderAdapter):
         safe_payload = {
             "model": payload["model"],
             "input": {
-                k: (f"<base64 {len(v[0]['audio_data'])} chars>" if k == "references" else v)
+                k: (
+                    f"<base64 {len(v[0]['audio_data'])} chars>"
+                    if k == "references"
+                    else v
+                )
                 for k, v in payload["input"].items()
             },
         }
@@ -498,8 +513,13 @@ class QwenAudio3_1TTSNextAdapter(TTSProviderAdapter):
                 resp = await client.post(url, headers=headers, json=payload)
                 if resp.status_code >= 400:
                     error_msg = http.extract_error_message(resp.json(), resp.text)
-                    logger.error(f"[QwenAudioNext] API 返回 {resp.status_code}: {error_msg}")
-                    if any(k in error_msg.lower() for k in ("reference", "audio", "duration", "voice")):
+                    logger.error(
+                        f"[QwenAudioNext] API 返回 {resp.status_code}: {error_msg}"
+                    )
+                    if any(
+                        k in error_msg.lower()
+                        for k in ("reference", "audio", "duration", "voice")
+                    ):
                         logger.warning(
                             "[QwenAudioNext] 疑似参考音频问题：请确认不超过 30s/10MB；"
                             "无 ffmpeg 时 MP3/OGG 无法自动截断，建议改用 WAV 短音频"
@@ -517,17 +537,17 @@ class QwenAudio3_1TTSNextAdapter(TTSProviderAdapter):
                 if http.has_business_error(data):
                     error_msg = http.extract_error_message(data, str(data))
                     logger.error(f"[QwenAudioNext] API 错误: {error_msg}")
-                    if any(k in error_msg.lower() for k in ("reference", "audio", "duration", "voice")):
+                    if any(
+                        k in error_msg.lower()
+                        for k in ("reference", "audio", "duration", "voice")
+                    ):
                         logger.warning(
                             "[QwenAudioNext] 疑似参考音频问题：请确认不超过 30s/10MB；"
                             "无 ffmpeg 时 MP3/OGG 无法自动截断，建议改用 WAV 短音频"
                         )
                     return ""
 
-                audio = (
-                    data.get("output", {})
-                    .get("audio", {})
-                )
+                audio = data.get("output", {}).get("audio", {})
                 audio_url = audio.get("url") if isinstance(audio, dict) else None
                 if not audio_url:
                     logger.error(f"[QwenAudioNext] 响应中无 output.audio.url: {data}")
@@ -561,13 +581,19 @@ class QwenAudio3_1TTSNextAdapter(TTSProviderAdapter):
             return False, "text_prompt 不能为空"
         if "volume" in params:
             vol = params["volume"]
-            if (isinstance(vol, bool) or not isinstance(vol, (int, float))
-                    or not 0 <= vol <= 100):
+            if (
+                isinstance(vol, bool)
+                or not isinstance(vol, (int, float))
+                or not 0 <= vol <= 100
+            ):
                 return False, "volume 必须为 0-100 的数值"
         if "rate" in params:
             spd = params["rate"]
-            if (isinstance(spd, bool) or not isinstance(spd, (int, float))
-                    or not 0.5 <= spd <= 2.0):
+            if (
+                isinstance(spd, bool)
+                or not isinstance(spd, (int, float))
+                or not 0.5 <= spd <= 2.0
+            ):
                 return False, "rate 必须为 0.5-2.0 的数值"
         return True, ""
 
@@ -579,12 +605,20 @@ class QwenAudio3_1TTSNextAdapter(TTSProviderAdapter):
         elif prompt is not None:
             logger.warning(f"[QwenAudioNext] 丢弃非法的 text_prompt 参数: {prompt}")
         vol = params.get("volume")
-        if isinstance(vol, (int, float)) and not isinstance(vol, bool) and 0 <= vol <= 100:
+        if (
+            isinstance(vol, (int, float))
+            and not isinstance(vol, bool)
+            and 0 <= vol <= 100
+        ):
             sanitized["volume"] = vol
         elif vol is not None:
             logger.warning(f"[QwenAudioNext] 丢弃非法的 volume 参数: {vol}")
         spd = params.get("rate")
-        if isinstance(spd, (int, float)) and not isinstance(spd, bool) and 0.5 <= spd <= 2.0:
+        if (
+            isinstance(spd, (int, float))
+            and not isinstance(spd, bool)
+            and 0.5 <= spd <= 2.0
+        ):
             sanitized["rate"] = spd
         elif spd is not None:
             logger.warning(f"[QwenAudioNext] 丢弃非法的 rate 参数: {spd}")

@@ -49,7 +49,13 @@ def test_tool_schema_contract():
     tool = _make_adapter().get_tool_schema()
     assert tool.name == "tts_enhance"
     props = tool.parameters["properties"]
-    assert set(props) == {"text", "instruction", "speed", "volume", "text_normalization"}
+    assert set(props) == {
+        "text",
+        "instruction",
+        "speed",
+        "volume",
+        "text_normalization",
+    }
     assert tool.parameters["required"] == ["text"]
     assert props["text_normalization"]["enum"] == ["standard", "enhanced"]
 
@@ -85,7 +91,10 @@ def test_validate_rejects_bad_params(params):
 
 
 def test_validate_accepts_numeric_strings():
-    assert _make_adapter().validate_params({"speed": "1.2", "volume": "0.8"}) == (True, "")
+    assert _make_adapter().validate_params({"speed": "1.2", "volume": "0.8"}) == (
+        True,
+        "",
+    )
 
 
 def test_sanitize_only_present_allowed_keys():
@@ -217,7 +226,13 @@ async def test_call_api_empty_params_minimal_payload(tmp_path, monkeypatch):
 
     await adapter.call_api(text="你好", raw_params={}, config=entry)
     payload = fake.last_kwargs["json"]
-    for k in ("instruction", "speed", "volume", "text_normalization", "pronunciation_map"):
+    for k in (
+        "instruction",
+        "speed",
+        "volume",
+        "text_normalization",
+        "pronunciation_map",
+    ):
         assert k not in payload
     assert payload["voice"] == "cixingnansheng"
 
@@ -225,7 +240,12 @@ async def test_call_api_empty_params_minimal_payload(tmp_path, monkeypatch):
 @pytest.mark.asyncio
 async def test_call_api_pronunciation_and_markdown(tmp_path, monkeypatch):
     adapter = _make_adapter()
-    entry = dict(adapter.entry, _data_dir=str(tmp_path), pronunciation_tone="阿胶/e1胶,扁舟/偏舟", markdown_filter=False)
+    entry = dict(
+        adapter.entry,
+        _data_dir=str(tmp_path),
+        pronunciation_tone="阿胶/e1胶,扁舟/偏舟",
+        markdown_filter=False,
+    )
     fake = _FakeClient(_FakeResp(b"\x00\x01" * 100))
     _patch_client(monkeypatch, fake)
 
@@ -252,7 +272,9 @@ async def test_call_api_text_too_long_no_http(tmp_path, monkeypatch):
     fake = _FakeClient(_FakeResp(b""))
     _patch_client(monkeypatch, fake)
     path = await adapter.call_api(
-        text="x" * 1001, raw_params={}, config=dict(adapter.entry, _data_dir=str(tmp_path))
+        text="x" * 1001,
+        raw_params={},
+        config=dict(adapter.entry, _data_dir=str(tmp_path)),
     )
     assert path == ""
     assert fake.last_kwargs is None  # 未发起 HTTP
@@ -283,7 +305,9 @@ async def test_call_api_empty_content_returns_empty(tmp_path, monkeypatch):
 @pytest.mark.asyncio
 async def test_call_api_http_error_message_logged(monkeypatch):
     captured = {}
-    monkeypatch.setattr(sf_logger, "error", lambda m, *a, **k: captured.setdefault("msg", m))
+    monkeypatch.setattr(
+        sf_logger, "error", lambda m, *a, **k: captured.setdefault("msg", m)
+    )
     fake = _FakeClient(_FakeResp(b"", status=402, json_data={"message": "no credit"}))
     _patch_client(monkeypatch, fake)
     await _make_adapter().call_api(
@@ -297,7 +321,13 @@ async def test_call_api_http_error_message_logged(monkeypatch):
 
 def _voices_payload():
     return {
-        "voices": ["Jake", "Nick", "cixingnansheng", "elegantgentle-female", "wenrounansheng"],
+        "voices": [
+            "Jake",
+            "Nick",
+            "cixingnansheng",
+            "elegantgentle-female",
+            "wenrounansheng",
+        ],
         "voices-details": {
             "cixingnansheng": {
                 "voice-name": "磁性男声",
@@ -343,16 +373,16 @@ async def test_list_voice_normalizes_and_keeps_short_ids(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_list_voice_missing_key_returns_empty():
-    result = await StepfunStepaudio3TtsAdapter(
-        {"__template_key": KEY}
-    ).list_voice()
+    result = await StepfunStepaudio3TtsAdapter({"__template_key": KEY}).list_voice()
     assert result == {"items": [], "total": 0}
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("status", [401, 429, 500])
 async def test_list_voice_http_error_returns_empty(status, monkeypatch):
-    fake = _FakeClient(None, get_resp=_FakeResp(b"", status=status, json_data={"message": "x"}))
+    fake = _FakeClient(
+        None, get_resp=_FakeResp(b"", status=status, json_data={"message": "x"})
+    )
     _patch_client(monkeypatch, fake)
     assert await _make_adapter().list_voice() == {"items": [], "total": 0}
 
@@ -411,10 +441,10 @@ async def test_list_voice_cloned_normalizes(monkeypatch):
 async def test_list_voice_cloned_skips_bad_entries(monkeypatch):
     payload = {
         "data": [
-            {"id": "v1"},                       # 缺 file_id/created_at → 空串/None 兜底
-            {"file_id": "no-id"},               # 无 id → 跳过
-            "not-a-dict",                       # 非 dict → 跳过
-            {"voice_id": "alt-id"},             # 兼容 voice_id 字段
+            {"id": "v1"},  # 缺 file_id/created_at → 空串/None 兜底
+            {"file_id": "no-id"},  # 无 id → 跳过
+            "not-a-dict",  # 非 dict → 跳过
+            {"voice_id": "alt-id"},  # 兼容 voice_id 字段
         ]
     }
     fake = _FakeClient(None, get_resp=_FakeResp(b"", json_data=payload))
@@ -428,25 +458,35 @@ async def test_list_voice_cloned_skips_bad_entries(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_list_voice_cloned_empty_when_no_data(monkeypatch):
-    fake = _FakeClient(None, get_resp=_FakeResp(b"", json_data={"object": "list", "data": []}))
+    fake = _FakeClient(
+        None, get_resp=_FakeResp(b"", json_data={"object": "list", "data": []})
+    )
     _patch_client(monkeypatch, fake)
-    assert await _make_adapter().list_voice(voice_type="cloned") == {"items": [], "total": 0}
+    assert await _make_adapter().list_voice(voice_type="cloned") == {
+        "items": [],
+        "total": 0,
+    }
 
 
 @pytest.mark.asyncio
 async def test_list_voice_cloned_missing_key_returns_empty():
-    result = await StepfunStepaudio3TtsAdapter(
-        {"__template_key": KEY}
-    ).list_voice(voice_type="cloned")
+    result = await StepfunStepaudio3TtsAdapter({"__template_key": KEY}).list_voice(
+        voice_type="cloned"
+    )
     assert result == {"items": [], "total": 0}
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("status", [401, 429, 500])
 async def test_list_voice_cloned_http_error_returns_empty(status, monkeypatch):
-    fake = _FakeClient(None, get_resp=_FakeResp(b"", status=status, json_data={"message": "x"}))
+    fake = _FakeClient(
+        None, get_resp=_FakeResp(b"", status=status, json_data={"message": "x"})
+    )
     _patch_client(monkeypatch, fake)
-    assert await _make_adapter().list_voice(voice_type="cloned") == {"items": [], "total": 0}
+    assert await _make_adapter().list_voice(voice_type="cloned") == {
+        "items": [],
+        "total": 0,
+    }
 
 
 @pytest.mark.asyncio

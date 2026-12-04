@@ -46,9 +46,7 @@ class TestBailianSeedSemantics:
         """字符串数字走 _as_int 归一，不再以字符串形式下发。"""
         assert adapter._resolve_seed("123") == 123
 
-    @pytest.mark.parametrize(
-        "raw", [-1, "-1", None, 65536, 999999, "abc", True, False]
-    )
+    @pytest.mark.parametrize("raw", [-1, "-1", None, 65536, 999999, "abc", True, False])
     def test_invalid_or_out_of_range_is_randomized(self, adapter, raw):
         """-1 / 缺键 / 越界 / 非法值 → 本地随机 0~65535。"""
         seed = adapter._resolve_seed(raw)
@@ -165,8 +163,7 @@ def test_provider_factory_uses_single_module_instance():
     assert cls is elevenlabs_v4.ElevenLabsV4Adapter
     assert sys.modules[cls.__module__] is elevenlabs_v4
     assert (
-        cls._get_catalog.__globals__["_CATALOG_CACHE"]
-        is elevenlabs_v4._CATALOG_CACHE
+        cls._get_catalog.__globals__["_CATALOG_CACHE"] is elevenlabs_v4._CATALOG_CACHE
     )
 
 

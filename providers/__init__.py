@@ -26,6 +26,7 @@ class ProviderFactory:
             text = "Hello, world!"
             audio_data = adapter.synthesize(text)
     """
+
     _adapters: Optional[dict[str, Type[TTSProviderAdapter]]] = None
 
     @classmethod
@@ -67,11 +68,12 @@ class ProviderFactory:
                         and obj is not TTSProviderAdapter
                         and obj.__module__ == module.__name__
                     ):
-
                         # 使用模块名作为映射 key（与 __template_key 一致）
                         discovered[module_name] = obj
             except Exception as e:
-                logger.warning(f"Failed to load TTS Provider adapter: {module_name}: {e}")
+                logger.warning(
+                    f"Failed to load TTS Provider adapter: {module_name}: {e}"
+                )
                 pass
 
         cls._adapters = discovered

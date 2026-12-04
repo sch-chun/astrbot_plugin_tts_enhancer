@@ -233,10 +233,10 @@ Concrete Bailian adapters (e.g. `bailian_qwen_audio_3_0_tts.py`) are often just 
 The shared base for Fish Audio adapters (`providers/_fish_audio.py`, underscore-prefixed to avoid auto-discovery):
 
 - Wraps `POST https://api.fish.audio/v1/tts`, Bearer authentication, and the `model` request header.
-- Centralizes parameter validation/sanitization, proxies, text and language fields, `prosody` speed/volume, audio format and bitrate/sample-rate handling, sampling/chunk parameters, pronunciation-dictionary references, error handling, and audio persistence.
-- `_resolve_model()`: a non-empty `MODEL_NAME` on a subclass returns that fixed model directly; S2 instead selects `s2.1-pro`, `s2.1-pro-free`, or `s2-pro` from config.
+- Centralizes parameter validation/sanitization, proxies, text and language fields, `prosody` speed/volume, audio format and bitrate/sample-rate handling, pronunciation-dictionary references, error handling, and audio persistence; sampling/chunk parameters are sent only by S2 / Drama 3 (S3 lets the service manage them).
+- `_resolve_model()`: a non-empty `MODEL_NAME` on a subclass returns that fixed model directly; S2 instead selects `s2.1-pro` or `s2-pro` from config (`s2.1-pro-free` is retired and fails explicitly via `RETIRED_MODELS`).
 - `_resolve_reference_id()`: preview `voice_id` takes precedence; otherwise the single configured `reference_id` is used.
-- `FishAudioS2Adapter` keeps the S2 tool schema and capability doc. `FishAudioDrama3Adapter` fixes `MODEL_NAME = "drama-3"`, disables `normalize_loudness` (S2-family only), and provides its own director-instruction tool schema and capability doc.
+- `FishAudioS2Adapter` keeps the S2 tool schema and capability doc. `FishAudioS3Adapter` uses `s3-pro` / `s3-pro-free`, defaults to `balanced` latency, and omits sampling/chunk parameters. `FishAudioDrama3Adapter` fixes `MODEL_NAME = "drama-3"`, disables `normalize_loudness` (S2-family only), and provides its own director-instruction tool schema and capability doc.
 
 ### 5.5 Volcengine Seed TTS 3.0 Adapter
 

@@ -98,9 +98,7 @@ def test_docs_and_tool_contract():
     ],
 )
 def test_reference_id_resolution(raw, expected):
-    adapter = FishAudioDrama3Adapter(
-        {"__template_key": KEY, "reference_id": raw}
-    )
+    adapter = FishAudioDrama3Adapter({"__template_key": KEY, "reference_id": raw})
     assert adapter._resolve_reference_id(None, adapter.entry) == expected
 
 

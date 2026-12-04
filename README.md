@@ -12,7 +12,7 @@
 [![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.0-blueviolet)](https://github.com/AstrBotDevs/AstrBot)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-v2.0.0-green)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v2.1.0-green)](CHANGELOG.md)
 
 ---
 
@@ -98,12 +98,15 @@ SubAgent 在合成时会**动态读取这份文档**，根据对话上下文生�
 | **百炼 MiniMax Speech 2.8** | HD / Turbo | 文本内联语气词 | ✅ | ✅ | ✅ | 粤语 | 39 种 | ✅ |
 | **小米 MiMo V2.5 TTS** | 预置音色 / 文本设计 / 音频复刻 | 富语言标签 + 自然语言指令 | ✅ | ✅ | ✅ | ✅ | 中文为主 | ❌ |
 | **Google Gemini 3.8 Flash TTS** | Flash / Flash-Lite | 自然语言 style + 文本内联发声标记（`<laugh>`、`<sigh>`） | ✅ | ✅ | ✅ | ❌ | 多语种 | ❌ |
-| **Fish Audio S2 Family** | s2.1-pro / s2.1-pro-free / s2-pro | 方括号情绪/自然语言描述（71 个参考标签，跨句切换） | ✅ | ✅ | ❌ | ❌ | 13 种 | ❌ |
+| **Fish Audio S2 Family** | s2.1-pro / s2-pro | 方括号情绪/自然语言描述（71 个参考标签，跨句切换） | ✅ | ✅ | ❌ | ❌ | 13 种 | ❌ |
+| **Fish Audio S3** | s3-pro / s3-pro-free | 方括号情绪/自然语言描述（71 个参考标签）+ 7 个局部标签 | ✅ | ✅ | ❌ | ❌ | 68 种（四档） | ❌ |
 | **Fish Audio Drama 3** | drama-3（固定） | 自然语言导演指令 + 音效停顿 + 7 个局部标签 | ✅ | ✅ | ❌ | ❌ | 多语种 | ❌ |
-| **Eleven v4** | v4 / v4 Turbo | 方括号情绪标记 + `/IPA/` 发音 + `<break>` 停顿 | ✅ | ✅ | ✅ | 粤语 | 90 种 | ❌ |
+| **Eleven v4** | v4 / v4 Turbo | 方括号情绪标记 + `/IPA/` 发音 + 标点/音频标签停顿 | ✅ | ✅ | ✅ | 粤语 | 90 种 | ❌ |
 | **StepFun StepAudio 3 TTS** | stepaudio-3-tts | `instruction` + `()` 内联指令 | ✅ | ✅ | ❌ | ❌ | 中文为主 | ❌ |
 | **火山引擎 Seed TTS 3.0** | doubao-seed-tts-3.0（固定） | Inline Tag + 自然语言指令 | ✅ | ✅ | ✅（官方控制台） | 16 种 | 119 种 + auto | ❌ |
 | **百炼 Qwen Audio 3.1 TTS Next** | qwen-audio-3.1-tts-next | 自然语言场景描述（音色 / 情绪 / 音效） | ❌ | ❌ | ❌ | ❌ | 中文、英文 | ❌ |
+
+> 「语种」列为模型官方支持的语言总数，与插件侧的归一化覆盖无关；Fish S2 为 13 种，S3 为 68 种（四档），差异来自模型本身，不是统计口径不同。
 
 > StepFun 的复刻音色为**只读预览**（在官方 playground 克隆后自动列出）；设计音色需前往官方工作台操作，插件内不做写操作。
 
@@ -197,6 +200,7 @@ providers:                        # 供应商列表（支持多个回退）
 │ [主模型]  输出 "<tts>今天天气真好</tts>"                     │
 │   - GoogleGemini3_8FlashTTSAdapter                          │
 │   - FishAudioS2Adapter                                      │
+│   - FishAudioS3Adapter                                      │
 │   - FishAudioDrama3Adapter                                  │
 │   - StepfunStepaudio3TtsAdapter                              │
 │   - ElevenLabsV4Adapter                                     │
@@ -227,6 +231,7 @@ providers:                        # 供应商列表（支持多个回退）
 │   - MimoV2_5TTSAdapter                                      │
 │   - GoogleGemini3_8FlashTTSAdapter                          │
 │   - FishAudioS2Adapter                                      │
+│   - FishAudioS3Adapter                                      │
 │   - FishAudioDrama3Adapter                                  │
 │   - StepfunStepaudio3TtsAdapter                              │
 │   - ElevenLabsV4Adapter                                     │
@@ -269,6 +274,7 @@ providers:                        # 供应商列表（支持多个回退）
   - `providers/docs/mimo_v2_5_tts.md`
   - `providers/docs/mimo_v2_5_tts_preset.md`
   - [Fish Audio S2 能力说明](providers/docs/fish_audio_s2.md)
+  - [Fish Audio S3 能力说明](providers/docs/fish_audio_s3.md)
   - [Fish Audio Drama 3 能力说明](providers/docs/fish_audio_drama_3.md)
   - [火山引擎 Seed TTS 3.0 能力说明](providers/docs/volcengine_seed_tts_3_0.md)
 

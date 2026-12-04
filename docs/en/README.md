@@ -12,7 +12,7 @@
 [![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.0-blueviolet)](https://github.com/AstrBotDevs/AstrBot)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](../../LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-v2.0.0-green)](../../CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v2.1.0-green)](../../CHANGELOG.md)
 
 ---
 
@@ -100,12 +100,15 @@ Per provider:
 | **Bailian MiniMax Speech 2.8** | HD / Turbo | Inline interjections | ✅ | ✅ | ✅ | Cantonese | 39 | ✅ |
 | **Xiaomi MiMo V2.5 TTS** | Preset / Text-design / Audio-clone | Rich tags + NL instruction | ✅ | ✅ | ✅ | ✅ | Mostly zh | ❌ |
 | **Google Gemini 3.8 Flash TTS** | Flash / Flash-Lite | NL style + inline vocal tags (`<laugh>`, `<sigh>`) | ✅ | ✅ | ✅ | ❌ | Multilingual | ❌ |
-| **Fish Audio S2 Family** | s2.1-pro / s2.1-pro-free / s2-pro | Bracket emotions / free-form descriptions (71 reference tags, switch across sentences) | ✅ | ✅ | ❌ | ❌ | 13 | ❌ |
+| **Fish Audio S2 Family** | s2.1-pro / s2-pro | Bracket emotions / free-form descriptions (71 reference tags, switch across sentences) | ✅ | ✅ | ❌ | ❌ | 13 | ❌ |
+| **Fish Audio S3** | s3-pro / s3-pro-free | Bracket emotions / free-form descriptions (71 reference tags) + 7 scoped tags | ✅ | ✅ | ❌ | ❌ | 68 (4 tiers) | ❌ |
 | **Fish Audio Drama 3** | drama-3 (fixed) | Natural-language direction + sound/pause cues + 7 scoped tags | ✅ | ✅ | ❌ | ❌ | Multilingual | ❌ |
-| **Eleven v4** | v4 / v4 Turbo | Bracket emotion tags + `/IPA/` pronunciation + `<break>` pause | ✅ | ✅ | ✅ | Cantonese | 90 | ❌ |
+| **Eleven v4** | v4 / v4 Turbo | Bracket emotion tags + `/IPA/` pronunciation + punctuation/audio-tag pauses | ✅ | ✅ | ✅ | Cantonese | 90 | ❌ |
 | **StepFun StepAudio 3 TTS** | stepaudio-3-tts | `instruction` + inline `()` directives | ✅ | ✅ | ❌ | ❌ | Mostly zh | ❌ |
 | **Volcengine Seed TTS 3.0** | doubao-seed-tts-3.0 (fixed) | Inline Tags + natural-language instructions | ✅ | ✅ | ✅ (official console) | 16 | 119 + auto | ❌ |
 | **Bailian Qwen Audio 3.1 TTS Next** | qwen-audio-3.1-tts-next | Natural-language scene description (voice / emotion / effects) | ❌ | ❌ | ❌ | ❌ | Chinese, English | ❌ |
+
+> The “Languages” column counts the languages officially supported by the model, not the plugin's normalization coverage. Fish S2 lists 13 and S3 lists 68 (4 tiers); the difference comes from the models themselves, not from differing definitions.
 
 > StepFun's cloned voices are **read-only preview** (clone in the official playground and they appear automatically); voice design is done at the official studio — the plugin performs no write operations.
 
@@ -217,6 +220,7 @@ See the help text in the plugin config page for the full list of configuration i
 │   - MimoV2_5TTSAdapter                                      │
 │   - GoogleGemini3_8FlashTTSAdapter                          │
 │   - FishAudioS2Adapter                                      │
+│   - FishAudioS3Adapter                                      │
 │   - FishAudioDrama3Adapter                                  │
 │   - ElevenLabsV4Adapter                                     │
 │   - StepfunStepaudio3TtsAdapter                             │
@@ -259,6 +263,7 @@ Adapter discovery is automatic, but complete integration still requires the sche
   - `providers/docs/mimo_v2_5_tts.md`
   - `providers/docs/mimo_v2_5_tts_preset.md`
   - [Fish Audio S2 capability guide](../../providers/docs/fish_audio_s2.md)
+  - [Fish Audio S3 capability guide](../../providers/docs/fish_audio_s3.md)
   - [Fish Audio Drama 3 capability guide](../../providers/docs/fish_audio_drama_3.md)
   - [Volcengine Seed TTS 3.0 capability guide](../../providers/docs/volcengine_seed_tts_3_0.md)
 

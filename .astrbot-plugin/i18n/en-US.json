@@ -452,7 +452,7 @@
           }
         },
         "fish_audio_s2": {
-          "hint": "Bracket emotions, free-form descriptions, sounds and pauses",
+          "hint": "Bracket emotions and sound/pause cues",
           "name": "Fish Audio S2 Family",
           "display_name": {
             "description": "Display name",
@@ -472,7 +472,7 @@
           },
           "model": {
             "description": "Model",
-            "hint": "s2.1/s2 series; s2.1-pro-free is a free tier (no TTFA/DPA guarantee); use s2.1-pro for production"
+            "hint": "S2 series; the free tier is replaced by s3-pro-free in Fish Audio S3; use the Fish Audio S3 provider for free testing"
           },
           "reference_id": {
             "description": "Voice ID",
@@ -560,8 +560,86 @@
             "hint": "Comma-separated, e.g. quality-guard; empty = default; recommended to keep default"
           }
         },
+        "fish_audio_s3": {
+          "hint": "S3 flagship: emotions and scoped tags",
+          "name": "Fish Audio S3",
+          "display_name": {
+            "description": "Display name",
+            "hint": "Used to distinguish multiple providers of the same type"
+          },
+          "priority": {
+            "description": "Priority",
+            "hint": "Smaller number = higher priority"
+          },
+          "persona_id": {
+            "description": "Bound persona",
+            "hint": "Use only under this persona; leave empty to serve as a general fallback voice"
+          },
+          "api_key": {
+            "description": "API Key",
+            "hint": "Fish Audio API key"
+          },
+          "model": {
+            "description": "Model",
+            "hint": "s3-pro-free is free under fair-use limits without TTFA/DPA/ZDR guarantees; s3-pro is recommended for production"
+          },
+          "reference_id": {
+            "description": "Voice ID",
+            "hint": "Voice Library model ID; leave empty to use the default voice. When migrating from S2, copy the original voice ID; browse voices at https://fish.audio/discovery"
+          },
+          "format": {
+            "description": "Output format"
+          },
+          "mp3_bitrate": {
+            "description": "MP3 bitrate",
+            "hint": "kbps, mp3 only"
+          },
+          "sample_rate": {
+            "description": "Sample rate",
+            "hint": "Hz, wav/pcm only (8000/16000/24000/32000/44100); ignored for mp3/opus"
+          },
+          "opus_bitrate": {
+            "description": "Opus bitrate",
+            "hint": "bps, -1000 = auto, opus only"
+          },
+          "latency": {
+            "description": "Latency trade-off",
+            "hint": "balanced = API default; normal = best quality. The model card explicitly excludes low on the free tier, so it is not offered"
+          },
+          "normalize": {
+            "description": "Text normalization",
+            "hint": "Context-aware rewriting of numbers/dates/units; on by default"
+          },
+          "timeout": {
+            "description": "Timeout",
+            "hint": "Seconds; increase for long text"
+          },
+          "proxy": {
+            "description": "Proxy URL",
+            "hint": "Optional; may be needed in some regions, e.g. http://127.0.0.1:7890"
+          },
+          "use_pronunciation_dictionary": {
+            "description": "Enable pronunciation dictionary"
+          },
+          "pronunciation_dictionary_id": {
+            "description": "Dictionary ID",
+            "hint": "Regex ^[A-Za-z0-9_-]{1,128}$"
+          },
+          "pronunciation_dictionary_version": {
+            "description": "Dictionary version",
+            "hint": "Must be explicit (no latest); regex ^[A-Za-z0-9_-]{1,128}$"
+          },
+          "normalize_loudness": {
+            "description": "Loudness normalization",
+            "hint": "Recommended default"
+          },
+          "features": {
+            "description": "Feature flags",
+            "hint": "Comma-separated, e.g. quality-guard; empty = default; recommended to keep default"
+          }
+        },
         "fish_audio_drama_3": {
-          "hint": "Natural-language direction, sound and pause cues, and scoped tags",
+          "hint": "Director instructions and scoped tags",
           "name": "Fish Audio Drama 3",
           "display_name": {
             "description": "Display name",

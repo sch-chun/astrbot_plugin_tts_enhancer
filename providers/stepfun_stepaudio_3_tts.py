@@ -55,7 +55,9 @@ class StepfunStepaudio3TtsAdapter(TTSProviderAdapter, VoiceManageable):
 
     DISPLAY_NAME = "StepFun StepAudio 3 TTS"
 
-    TOOL_EXTRA_FIELDS = frozenset({"instruction", "speed", "text_normalization", "volume"})
+    TOOL_EXTRA_FIELDS = frozenset(
+        {"instruction", "speed", "text_normalization", "volume"}
+    )
 
     def __init__(self, entry: dict) -> None:
         super().__init__(entry)
@@ -266,7 +268,9 @@ class StepfunStepaudio3TtsAdapter(TTSProviderAdapter, VoiceManageable):
             if tones:
                 payload["pronunciation_map"] = {"tone": tones}
             else:
-                logger.warning("pronunciation_tone 未包含有效的 '原字/替换' 规则，已忽略")
+                logger.warning(
+                    "pronunciation_tone 未包含有效的 '原字/替换' 规则，已忽略"
+                )
 
         headers = bearer_headers(api_key)
         timeout = self._as_int(config.get("timeout", 120)) or 120

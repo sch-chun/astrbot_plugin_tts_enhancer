@@ -172,9 +172,7 @@ class FakeResponse:
 
     def raise_for_status(self):
         if self.status_code >= 400:
-            raise httpx.HTTPStatusError(
-                "fake error", request=None, response=self
-            )
+            raise httpx.HTTPStatusError("fake error", request=None, response=self)
 
 
 class FakeAsyncClient:
@@ -290,7 +288,8 @@ class TestCreateVoiceWithDataUrl:
 
         # 创建后会额外轮询 query_voice，取 action=create_voice 的请求做断言。
         create_request = next(
-            r for r in recorder["requests"]
+            r
+            for r in recorder["requests"]
             if r["json"]["input"]["action"] == "create_voice"
         )
         request_payload = create_request["json"]
@@ -307,7 +306,8 @@ class TestCreateVoiceWithDataUrl:
         # 后端创建即返回初始状态 DEPLOYING，不再轮询 query_voice（进度交由前端）。
         assert result["status"] == "DEPLOYING"
         query_requests = [
-            r for r in recorder["requests"]
+            r
+            for r in recorder["requests"]
             if r["json"]["input"]["action"] == "query_voice"
         ]
         assert query_requests == [], "create_voice 不应发起 query_voice 轮询"
@@ -356,7 +356,6 @@ class TestCreateVoiceWithDataUrl:
 
         assert "request" not in recorder
 
-
     async def test_create_returns_initial_status_without_querying(
         self, clone_adapter, monkeypatch
     ):
@@ -380,7 +379,8 @@ class TestCreateVoiceWithDataUrl:
         assert result["voice_id"] == "qwen-audio-3.0-tts-flash-test-123456"
         assert result["status"] == "DEPLOYING"
         query_requests = [
-            r for r in recorder["requests"]
+            r
+            for r in recorder["requests"]
             if r["json"]["input"]["action"] == "query_voice"
         ]
         assert query_requests == [], "create_voice 不应发起 query_voice 请求"
@@ -391,7 +391,12 @@ class TestCreateVoiceWithDataUrl:
         """若 create 响应已带 output.status（如秒回 OK），应原样返回，不盲等一轮。"""
         recorder = {}
         response = FakeResponse(
-            {"output": {"voice_id": "qwen-audio-3.0-tts-flash-test-123456", "status": "OK"}}
+            {
+                "output": {
+                    "voice_id": "qwen-audio-3.0-tts-flash-test-123456",
+                    "status": "OK",
+                }
+            }
         )
         _install_fake_httpx(monkeypatch, recorder, response)
         query_spy = AsyncMock()
@@ -410,7 +415,8 @@ class TestCreateVoiceWithDataUrl:
         assert result["voice_id"] == "qwen-audio-3.0-tts-flash-test-123456"
         assert result["status"] == "OK", "应原样返回 create 响应的 output.status"
         query_requests = [
-            r for r in recorder["requests"]
+            r
+            for r in recorder["requests"]
             if r["json"]["input"]["action"] == "query_voice"
         ]
         assert query_requests == [], "create_voice 不应发起 query_voice 请求"
@@ -450,7 +456,8 @@ class TestVoiceDesignDeploymentPolling:
 
         # 设计路径创建请求体不含 audio 字段（参考音频只用于复刻）。
         create_request = next(
-            r for r in recorder["requests"]
+            r
+            for r in recorder["requests"]
             if r["json"]["input"]["action"] == "create_voice"
         )
         assert "audio" not in create_request["json"]["input"]
@@ -458,7 +465,8 @@ class TestVoiceDesignDeploymentPolling:
 
         # 设计路径创建后同样不发起 query_voice（进度交由前端轮询 /voice/query）。
         query_requests = [
-            r for r in recorder["requests"]
+            r
+            for r in recorder["requests"]
             if r["json"]["input"]["action"] == "query_voice"
         ]
         assert query_requests == [], "设计路径 create_voice 不应发起 query_voice"
@@ -487,7 +495,8 @@ class TestVoiceDesignDeploymentPolling:
         assert result["status"] == "DEPLOYING"
         assert "preview_audio" in result
         query_requests = [
-            r for r in recorder["requests"]
+            r
+            for r in recorder["requests"]
             if r["json"]["input"]["action"] == "query_voice"
         ]
         assert query_requests == [], "设计路径 create_voice 不应发起 query_voice"
@@ -670,9 +679,7 @@ class TestBailianConfigI18n:
     def _i18n_template(cls, lang: str, template: str) -> dict:
         import json
 
-        with open(
-            f".astrbot-plugin/i18n/{lang}.json", encoding="utf-8"
-        ) as f:
+        with open(f".astrbot-plugin/i18n/{lang}.json", encoding="utf-8") as f:
             data = json.load(f)
         return data["config"]["providers"]["templates"][template]
 
@@ -716,9 +723,7 @@ class TestCallApiFormatGuards:
 
     @pytest.fixture
     def cosy_adapter(self):
-        return BailianCosyVoiceV3_5Adapter(
-            {"__template_key": "bailian_cosyvoice_v3_5"}
-        )
+        return BailianCosyVoiceV3_5Adapter({"__template_key": "bailian_cosyvoice_v3_5"})
 
     @staticmethod
     def _config(**overrides) -> dict:

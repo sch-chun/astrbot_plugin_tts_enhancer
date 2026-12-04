@@ -136,9 +136,7 @@ class TestGetAudioDuration:
         """ffprobe 可用时优先用其结果，不调用 pydub。"""
         f = tmp_path / "a.wav"
         f.write_bytes(b"fake")
-        monkeypatch.setattr(
-            audio_utils, "mediainfo", lambda p: {"duration": "12.5"}
-        )
+        monkeypatch.setattr(audio_utils, "mediainfo", lambda p: {"duration": "12.5"})
 
         class ForbiddenPydub:
             @staticmethod
