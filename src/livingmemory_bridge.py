@@ -6,14 +6,15 @@
 - 作用域 / 白名单 / 身份解析逻辑在此按 LivingMemory core/memory_scope.py 的语义复刻
   （resolve_memory_scope / is_event_memory_allowed / resolve_event_identity），
   以免对其包结构产生硬依赖；复刻以「行为一致」为目标，不要求逐字符相同。
-- 人格 ID 解析逻辑较繁，采用「仅当已确认 LivingMemory 实例存在时」惰性导入其
-  core.utils.get_persona_id 的方式，并做 ImportError / 运行时异常兜底。
+- 人格 ID 解析逻辑较繁，采用「仅当已确认 LivingMemory 实例存在时」按其真实模块
+  路径惰性导入 core.utils.get_persona_id 的方式，并做 ImportError / 运行时异常兜底。
 - 全程优雅降级：LivingMemory 未安装 / 未激活 / 未初始化 / 检索异常 / 白名单不命中 /
   需按人格却解析不到人格，均返回空串，不阻塞 TTS 合成。
 """
 
 from __future__ import annotations
 
+import importlib
 import re
 import time
 from collections import OrderedDict
@@ -203,16 +204,64 @@ def is_event_memory_allowed(
     return any(c and c.casefold() in allowed for c in candidates)
 
 
-async def get_lm_persona_id(context: Context, umo: str) -> str | None:
+def _lm_persona_module_candidates(lm: Any) -> list[str]:
+    """按 LivingMemory 实例的真实模块路径推导可导入的 core.utils 模块名。
+
+    AstrBot 以 ``data.plugins.<目录名>.main`` 加载插件，顶层包名
+    ``astrbot_plugin_livingmemory`` 只存在于开发态（插件目录被加入 sys.path 时）。
+    优先用实例的 ``__module__`` 推导真实包名，再回退顶层名兼容本地开发 / 测试。
+
+    Args:
+        lm: LivingMemory 插件实例；未知时传 None。
+
+    Returns:
+        去重后的候选模块名列表（按优先级排序）。
+    """
+    module = str(getattr(type(lm), "__module__", "") or "") if lm is not None else ""
+    package = module.rsplit(".", 1)[0] if "." in module else ""
+    candidates = [f"{package}.core.utils"] if package else []
+    candidates.append("astrbot_plugin_livingmemory.core.utils")
+    return list(dict.fromkeys(candidates))
+
+
+def _import_lm_persona_fn(lm: Any) -> Any | None:
+    """惰性取得 LivingMemory 的 get_persona_id；不可导入时返回 None。"""
+    for module_name in _lm_persona_module_candidates(lm):
+        try:
+            module = importlib.import_module(module_name)
+        except Exception as exc:  # noqa: BLE001  # 未安装 / 包路径变化均降级
+            logger.debug(f"[tts_enhancer] 无法导入 {module_name}: {exc}")
+            continue
+        fn = getattr(module, "get_persona_id", None)
+        if callable(fn):
+            return fn
+    return None
+
+
+async def get_lm_persona_id(context: Context, umo: str, lm: Any = None) -> str | None:
     """取会话人格 ID：优先复用 LivingMemory 的实现，缺失 / 异常时回退 None。
 
     返回 None 表示「无法解析人格」——调用方需据此 fail closed（跳过召回），
     而非以 persona_id=None 调用 search_memories（那会被 LivingMemory 解释为
     「不过滤人格」，从而把其他人格的记忆混进来）。
+
+    Args:
+        context: AstrBot 插件上下文。
+        umo: 会话统一消息来源。
+        lm: LivingMemory 插件实例；传入时按其真实模块路径导入，省略时从 registry 查找。
     """
-    try:
-        from astrbot_plugin_livingmemory.core.utils import get_persona_id
-    except ImportError:  # LivingMemory 未安装时跳过人格过滤
+    if lm is None:
+        try:
+            meta = context.get_registered_star("astrbot_plugin_livingmemory")
+            lm = getattr(meta, "star_cls", None) if meta is not None else None
+        except Exception:  # noqa: BLE001  # registry 不可用不影响降级
+            lm = None
+
+    get_persona_id = _import_lm_persona_fn(lm)
+    if get_persona_id is None:
+        logger.debug(
+            "[tts_enhancer] 无法导入 LivingMemory get_persona_id，跳过人格解析"
+        )
         return None
 
     class _MinEvent:
@@ -374,7 +423,7 @@ class LivingMemoryBridge:
         # 人格：要求过滤却解析不到 ID → fail closed，避免把其他人格记忆混进来
         persona_id: str | None = None
         if lm_persona_filter:
-            persona_id = await get_lm_persona_id(self._context, umo)
+            persona_id = await get_lm_persona_id(self._context, umo, lm)
             if persona_id is None:
                 logger.warning(
                     "[tts_enhancer] 需按人格过滤但无法解析人格 ID，跳过记忆召回"
