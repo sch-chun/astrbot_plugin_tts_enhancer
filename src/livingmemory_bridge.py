@@ -204,33 +204,38 @@ def is_event_memory_allowed(
     return any(c and c.casefold() in allowed for c in candidates)
 
 
-def _lm_persona_module_candidates(lm: Any) -> list[str]:
-    """按 LivingMemory 实例的真实模块路径推导可导入的 core.utils 模块名。
+def _lm_persona_module_candidates(lm: Any, module_name: str | None = None) -> list[str]:
+    """按 LivingMemory 的真实模块路径推导可导入的 core.utils 模块名。
 
     AstrBot 以 ``data.plugins.<目录名>.main`` 加载插件，顶层包名
     ``astrbot_plugin_livingmemory`` 只存在于开发态（插件目录被加入 sys.path 时）。
-    优先用实例的 ``__module__`` 推导真实包名，再回退顶层名兼容本地开发 / 测试。
+    优先用 AstrBot ``StarMetadata.module.__name__`` 推导真实包名，避免 Star 类
+    从 ``main`` 迁到其他模块后包名漂移；未提供时回退到实例类所在模块，最后
+    回退顶层名兼容本地开发 / 测试。
 
     Args:
         lm: LivingMemory 插件实例；未知时传 None。
+        module_name: AstrBot 记录的插件入口模块名（``StarMetadata.module.__name__``）。
 
     Returns:
         去重后的候选模块名列表（按优先级排序）。
     """
-    module = str(getattr(type(lm), "__module__", "") or "") if lm is not None else ""
-    package = module.rsplit(".", 1)[0] if "." in module else ""
+    source = str(module_name or "")
+    if not source and lm is not None:
+        source = str(getattr(type(lm), "__module__", "") or "")
+    package = source.rsplit(".", 1)[0] if "." in source else ""
     candidates = [f"{package}.core.utils"] if package else []
     candidates.append("astrbot_plugin_livingmemory.core.utils")
     return list(dict.fromkeys(candidates))
 
 
-def _import_lm_persona_fn(lm: Any) -> Any | None:
+def _import_lm_persona_fn(lm: Any, module_name: str | None = None) -> Any | None:
     """惰性取得 LivingMemory 的 get_persona_id；不可导入时返回 None。"""
-    for module_name in _lm_persona_module_candidates(lm):
+    for candidate in _lm_persona_module_candidates(lm, module_name):
         try:
-            module = importlib.import_module(module_name)
+            module = importlib.import_module(candidate)
         except Exception as exc:  # noqa: BLE001  # 未安装 / 包路径变化均降级
-            logger.debug(f"[tts_enhancer] 无法导入 {module_name}: {exc}")
+            logger.debug(f"[tts_enhancer] 无法导入 {candidate}: {exc}")
             continue
         fn = getattr(module, "get_persona_id", None)
         if callable(fn):
@@ -238,7 +243,12 @@ def _import_lm_persona_fn(lm: Any) -> Any | None:
     return None
 
 
-async def get_lm_persona_id(context: Context, umo: str, lm: Any = None) -> str | None:
+async def get_lm_persona_id(
+    context: Context,
+    umo: str,
+    lm: Any = None,
+    lm_module_name: str | None = None,
+) -> str | None:
     """取会话人格 ID：优先复用 LivingMemory 的实现，缺失 / 异常时回退 None。
 
     返回 None 表示「无法解析人格」——调用方需据此 fail closed（跳过召回），
@@ -249,15 +259,21 @@ async def get_lm_persona_id(context: Context, umo: str, lm: Any = None) -> str |
         context: AstrBot 插件上下文。
         umo: 会话统一消息来源。
         lm: LivingMemory 插件实例；传入时按其真实模块路径导入，省略时从 registry 查找。
+        lm_module_name: 可选的插件入口模块名；省略时从 registry 的 ``StarMetadata.module`` 读取。
     """
-    if lm is None:
+    if lm is None or lm_module_name is None:
         try:
             meta = context.get_registered_star("astrbot_plugin_livingmemory")
-            lm = getattr(meta, "star_cls", None) if meta is not None else None
+            if meta is not None:
+                if lm is None:
+                    lm = getattr(meta, "star_cls", None)
+                if lm_module_name is None:
+                    lm_module = getattr(meta, "module", None)
+                    lm_module_name = getattr(lm_module, "__name__", None)
         except Exception:  # noqa: BLE001  # registry 不可用不影响降级
-            lm = None
+            pass
 
-    get_persona_id = _import_lm_persona_fn(lm)
+    get_persona_id = _import_lm_persona_fn(lm, lm_module_name)
     if get_persona_id is None:
         logger.debug(
             "[tts_enhancer] 无法导入 LivingMemory get_persona_id，跳过人格解析"
