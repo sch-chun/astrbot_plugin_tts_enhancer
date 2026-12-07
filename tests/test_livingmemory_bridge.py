@@ -5,6 +5,9 @@ dict 桩注入，人格解析经 monkeypatch 控制返回值，重点覆盖闸�
 astrbot_plugin_watchdoc 的 test_livingmemory_bridge.py 保持一致。
 """
 
+import os
+import subprocess
+import sys
 from types import SimpleNamespace
 
 from astrbot_plugin_tts_enhancer.src import livingmemory_bridge as bridge
@@ -38,11 +41,12 @@ class FakeLM:
 
 
 class FakeStar:
-    def __init__(self, name, display_name, activated=True, star_cls=None):
+    def __init__(self, name, display_name, activated=True, star_cls=None, module=None):
         self.name = name
         self.display_name = display_name
         self.activated = activated
         self.star_cls = star_cls
+        self.module = module
 
 
 class FakeContext:
@@ -579,7 +583,20 @@ async def test_recall_for_tts_none_config_manager_skips(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-def test_lm_persona_module_candidates_prefers_canonical_package():
+def test_lm_persona_module_candidates_prefers_registry_module():
+    class FakeLM:
+        pass
+
+    # 模拟 Star 类从 main.py 迁到 core/star.py：仅靠类模块会推导漂移。
+    FakeLM.__module__ = "data.plugins.astrbot_plugin_livingmemory.core.star"
+    candidates = bridge._lm_persona_module_candidates(
+        FakeLM(), "data.plugins.astrbot_plugin_livingmemory.main"
+    )
+    assert candidates[0] == "data.plugins.astrbot_plugin_livingmemory.core.utils"
+    assert candidates[-1] == "astrbot_plugin_livingmemory.core.utils"
+
+
+def test_lm_persona_module_candidates_falls_back_to_class_module():
     class FakeLM:
         pass
 
@@ -589,7 +606,7 @@ def test_lm_persona_module_candidates_prefers_canonical_package():
     assert candidates[-1] == "astrbot_plugin_livingmemory.core.utils"
 
 
-async def test_get_lm_persona_id_uses_canonical_package(monkeypatch):
+async def test_get_lm_persona_id_uses_registry_module(monkeypatch):
     calls = []
 
     async def fake_get_persona_id(context, event):
@@ -608,7 +625,53 @@ async def test_get_lm_persona_id_uses_canonical_package(monkeypatch):
     class FakeLM:
         pass
 
-    FakeLM.__module__ = "data.plugins.astrbot_plugin_livingmemory.main"
-    out = await bridge.get_lm_persona_id(object(), "qq:friend:1", FakeLM())
+    # 类所在模块已迁移，registry 的入口模块仍指向 main.py。
+    FakeLM.__module__ = "data.plugins.astrbot_plugin_livingmemory.core.star"
+    lm = FakeLM()
+    meta = FakeStar(
+        "astrbot_plugin_livingmemory",
+        "LivingMemory",
+        star_cls=lm,
+        module=SimpleNamespace(
+            __name__="data.plugins.astrbot_plugin_livingmemory.main"
+        ),
+    )
+    out = await bridge.get_lm_persona_id(FakeContext([meta]), "qq:friend:1", lm)
     assert out == "p-canonical"
     assert calls == ["data.plugins.astrbot_plugin_livingmemory.core.utils"]
+
+
+def test_canonical_core_utils_importable_from_data_plugins_layout(tmp_path):
+    """用临时目录构造生产 data.plugins 布局，验证 canonical 路径真实可导入。
+
+    CI 守卫禁止 skipped 用例，因此不用 skipif 依赖真实 LivingMemory 安装，
+    而是构造与 AstrBot 生产布局一致的命名空间包；能挡住包结构变化导致的静默失效。
+    """
+    utils_dir = (
+        tmp_path / "data" / "plugins" / "astrbot_plugin_livingmemory" / "core" / "utils"
+    )
+    utils_dir.mkdir(parents=True)
+    (utils_dir / "__init__.py").write_text(
+        "async def get_persona_id(context, event):\n    return 'p-real'\n",
+        encoding="utf-8",
+    )
+
+    code = (
+        "import importlib\n"
+        "module = importlib.import_module("
+        "'data.plugins.astrbot_plugin_livingmemory.core.utils')\n"
+        "assert callable(getattr(module, 'get_persona_id', None))\n"
+        "print('OK')\n"
+    )
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(tmp_path)
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "OK" in result.stdout

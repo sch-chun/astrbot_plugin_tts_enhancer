@@ -11,7 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ### Fixed
 
-- **LivingMemory 人格 ID 导入**：AstrBot 以 `data.plugins.<目录名>.main` 加载插件，`data/plugins` 不在 `sys.path`；桥接原先按顶层包名 `astrbot_plugin_livingmemory.core.utils` 导入 `get_persona_id`，真实部署下恒为 `ModuleNotFoundError`，`recall_for_tts` 兜底后直接跳过记忆召回，仅留一条 warning。现改为按 LivingMemory 实例的 `__module__` 推导真实包名（`data.plugins.astrbot_plugin_livingmemory.core.utils`），顶层包名仅作开发 / 测试态回退；补两个回归用例覆盖候选顺序与 canonical 包导入。
+- **LivingMemory 人格 ID 导入**：AstrBot 以 `data.plugins.<目录名>.main` 加载插件，`data/plugins` 不在 `sys.path`；桥接原先按顶层包名 `astrbot_plugin_livingmemory.core.utils` 导入 `get_persona_id`，真实部署下恒为 `ModuleNotFoundError`，`recall_for_tts` 兜底后直接跳过记忆召回，仅留一条 warning。现改为优先按 AstrBot `StarMetadata.module.__name__` 推导真实包名（`data.plugins.astrbot_plugin_livingmemory.core.utils`），缺失时回退实例的 `__module__`；顶层包名仅作开发 / 测试态回退。补回归用例覆盖候选优先级（含 Star 类迁移）、registry 入口模块解析与临时 `data/plugins` 布局的真实导入。
+
+### Changed
+
+- **包名推导加固**：不再只依赖 Star 类所在模块，优先使用 AstrBot `StarMetadata.module.__name__`；即使上游把 Star 类从 `main.py` 移到 `core/star.py`，包名仍稳定。真实布局冒烟测试用临时目录构造生产布局，不使用 skipif（CI 守卫禁止 skipped 用例）。
 
 ### Upgrade notes
 
