@@ -572,3 +572,43 @@ async def test_recall_for_tts_none_config_manager_skips(monkeypatch):
     monkeypatch.setattr(bridge, "get_lm_persona_id", _persona_none)
     out = await b.recall_for_tts(event=FakeEvent("qq:friend:123"), query="x", top_k=5)
     assert out == ""
+
+
+# ---------------------------------------------------------------------------
+# 人格解析：按 LivingMemory 实例的真实模块路径导入（生产 data.plugins.* 布局）
+# ---------------------------------------------------------------------------
+
+
+def test_lm_persona_module_candidates_prefers_canonical_package():
+    class FakeLM:
+        pass
+
+    FakeLM.__module__ = "data.plugins.astrbot_plugin_livingmemory.main"
+    candidates = bridge._lm_persona_module_candidates(FakeLM())
+    assert candidates[0] == "data.plugins.astrbot_plugin_livingmemory.core.utils"
+    assert candidates[-1] == "astrbot_plugin_livingmemory.core.utils"
+
+
+async def test_get_lm_persona_id_uses_canonical_package(monkeypatch):
+    calls = []
+
+    async def fake_get_persona_id(context, event):
+        return "p-canonical"
+
+    fake_module = SimpleNamespace(get_persona_id=fake_get_persona_id)
+
+    def fake_import(name):
+        calls.append(name)
+        if name == "data.plugins.astrbot_plugin_livingmemory.core.utils":
+            return fake_module
+        raise ModuleNotFoundError(name)
+
+    monkeypatch.setattr(bridge.importlib, "import_module", fake_import)
+
+    class FakeLM:
+        pass
+
+    FakeLM.__module__ = "data.plugins.astrbot_plugin_livingmemory.main"
+    out = await bridge.get_lm_persona_id(object(), "qq:friend:1", FakeLM())
+    assert out == "p-canonical"
+    assert calls == ["data.plugins.astrbot_plugin_livingmemory.core.utils"]
