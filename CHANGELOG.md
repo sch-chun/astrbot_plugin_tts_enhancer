@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/).
 
+## [2.1.1] - 2026-12-07
+
+修复 AstrBot 生产布局下 LivingMemory 人格 ID 导入失败、长期记忆召回被静默跳过的问题。
+
+### Fixed
+
+- **LivingMemory 人格 ID 导入**：AstrBot 以 `data.plugins.<目录名>.main` 加载插件，`data/plugins` 不在 `sys.path`；桥接原先按顶层包名 `astrbot_plugin_livingmemory.core.utils` 导入 `get_persona_id`，真实部署下恒为 `ModuleNotFoundError`，`recall_for_tts` 兜底后直接跳过记忆召回，仅留一条 warning。现改为按 LivingMemory 实例的 `__module__` 推导真实包名（`data.plugins.astrbot_plugin_livingmemory.core.utils`），顶层包名仅作开发 / 测试态回退；补两个回归用例覆盖候选顺序与 canonical 包导入。
+
+### Upgrade notes
+
+- 无配置变更；升级并重启 AstrBot 后，开启 `memory_retrieval_top_k` 且使用人格过滤的场景将恢复正常记忆召回。
+
 ## [2.1.0] - 2026-12-03
 
 新增 Fish Audio S3（`s3-pro` / `s3-pro-free`）独立供应商；S2 免费档 `s2.1-pro-free` 下线。
