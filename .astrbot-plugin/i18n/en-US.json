@@ -824,7 +824,7 @@
           },
           "language_code": {
             "description": "Default language code",
-            "hint": "Eleven language code (free text; unsupported codes are silently ignored). Leave empty for the voice/platform default. The tool argument language_code can override per sentence. Common: zh, en, ja, ko, fr, yue, pt, es"
+            "hint": "Eleven language code (free text; unsupported codes are silently ignored). Leave empty for the voice/platform default. The tool argument language_code can override per sentence. v4 covers 128 languages; common: zh, en, ja, ko, fr, yue, pt, es"
           },
           "base_url": {
             "description": "API endpoint",

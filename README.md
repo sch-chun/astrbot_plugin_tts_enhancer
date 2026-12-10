@@ -12,7 +12,7 @@
 [![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.0-blueviolet)](https://github.com/AstrBotDevs/AstrBot)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-v2.1.1-green)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v2.1.2-green)](CHANGELOG.md)
 
 ---
 
@@ -101,7 +101,7 @@ SubAgent 在合成时会**动态读取这份文档**，根据对话上下文生�
 | **Fish Audio S2 Family** | s2.1-pro / s2-pro | 方括号情绪/自然语言描述（71 个参考标签，跨句切换） | ✅ | ✅ | ❌ | ❌ | 13 种 | ❌ |
 | **Fish Audio S3** | s3-pro / s3-pro-free | 方括号情绪/自然语言描述（71 个参考标签）+ 7 个局部标签 | ✅ | ✅ | ❌ | ❌ | 68 种（四档） | ❌ |
 | **Fish Audio Drama 3** | drama-3（固定） | 自然语言导演指令 + 音效停顿 + 7 个局部标签 | ✅ | ✅ | ❌ | ❌ | 多语种 | ❌ |
-| **Eleven v4** | v4 / v4 Turbo | 方括号情绪标记 + `/IPA/` 发音 + 标点/音频标签停顿 | ✅ | ✅ | ✅ | 粤语 | 90 种 | ❌ |
+| **Eleven v4** | v4 / v4 Turbo | 方括号情绪标记 + `/IPA/` 发音 + 标点/音频标签停顿 | ✅ | ✅ | ✅ | 粤语 | 128 种 | ❌ |
 | **StepFun StepAudio 3 TTS** | stepaudio-3-tts | `instruction` + `()` 内联指令 | ✅ | ✅ | ❌ | ❌ | 中文为主 | ❌ |
 | **火山引擎 Seed TTS 3.0** | doubao-seed-tts-3.0（固定） | Inline Tag + 自然语言指令 | ✅ | ✅ | ✅（官方控制台） | 16 种 | 119 种 + auto | ❌ |
 | **百炼 Qwen Audio 3.1 TTS Next** | qwen-audio-3.1-tts-next | 自然语言场景描述（音色 / 情绪 / 音效） | ❌ | ❌ | ❌ | ❌ | 中文、英文 | ❌ |

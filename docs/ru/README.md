@@ -12,7 +12,7 @@
 [![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.0-blueviolet)](https://github.com/AstrBotDevs/AstrBot)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](../../LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-v2.1.1-green)](../../CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v2.1.2-green)](../../CHANGELOG.md)
 
 ---
 
@@ -103,7 +103,7 @@ SubAgent **динамически читает этот документ** в м
 | **Fish Audio S2 Family** | s2.1-pro / s2-pro | Эмоции в скобках / свободные описания (71 справочный тег, переключение между предложениями) | ✅ | ✅ | ❌ | ❌ | 13 | ❌ |
 | **Fish Audio S3** | s3-pro / s3-pro-free | Эмоции в скобках / свободные описания (71 справочный тег) + 7 локальных тегов | ✅ | ✅ | ❌ | ❌ | 68 (4 уровня) | ❌ |
 | **Fish Audio Drama 3** | drama-3 (фиксированная) | Указания на естественном языке + звуки и паузы + 7 локальных тегов | ✅ | ✅ | ❌ | ❌ | Многоязычный | ❌ |
-| **Eleven v4** | v4 / v4 Turbo | Скобочные теги эмоций + `/IPA/` произношение + паузы пунктуацией/аудиотегами | ✅ | ✅ | ✅ | Кантонский | 90 | ❌ |
+| **Eleven v4** | v4 / v4 Turbo | Скобочные теги эмоций + `/IPA/` произношение + паузы пунктуацией/аудиотегами | ✅ | ✅ | ✅ | Кантонский | 128 | ❌ |
 | **StepFun StepAudio 3 TTS** | stepaudio-3-tts | `instruction` + встроенные `()` директивы | ✅ | ✅ | ❌ | ❌ | В основном zh | ❌ |
 | **Volcengine Seed TTS 3.0** | doubao-seed-tts-3.0 (фиксированная) | Inline Tags + инструкции на естественном языке | ✅ | ✅ | ✅ (официальная консоль) | 16 | 119 + auto | ❌ |
 | **Bailian Qwen Audio 3.1 TTS Next** | qwen-audio-3.1-tts-next | Описание сцены на ест. языке (голос / эмоции / эффекты) | ❌ | ❌ | ❌ | ❌ | Китайский, английский | ❌ |

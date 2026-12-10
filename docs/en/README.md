@@ -12,7 +12,7 @@
 [![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.0-blueviolet)](https://github.com/AstrBotDevs/AstrBot)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](../../LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-v2.1.1-green)](../../CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v2.1.2-green)](../../CHANGELOG.md)
 
 ---
 
@@ -103,7 +103,7 @@ Per provider:
 | **Fish Audio S2 Family** | s2.1-pro / s2-pro | Bracket emotions / free-form descriptions (71 reference tags, switch across sentences) | ✅ | ✅ | ❌ | ❌ | 13 | ❌ |
 | **Fish Audio S3** | s3-pro / s3-pro-free | Bracket emotions / free-form descriptions (71 reference tags) + 7 scoped tags | ✅ | ✅ | ❌ | ❌ | 68 (4 tiers) | ❌ |
 | **Fish Audio Drama 3** | drama-3 (fixed) | Natural-language direction + sound/pause cues + 7 scoped tags | ✅ | ✅ | ❌ | ❌ | Multilingual | ❌ |
-| **Eleven v4** | v4 / v4 Turbo | Bracket emotion tags + `/IPA/` pronunciation + punctuation/audio-tag pauses | ✅ | ✅ | ✅ | Cantonese | 90 | ❌ |
+| **Eleven v4** | v4 / v4 Turbo | Bracket emotion tags + `/IPA/` pronunciation + punctuation/audio-tag pauses | ✅ | ✅ | ✅ | Cantonese | 128 | ❌ |
 | **StepFun StepAudio 3 TTS** | stepaudio-3-tts | `instruction` + inline `()` directives | ✅ | ✅ | ❌ | ❌ | Mostly zh | ❌ |
 | **Volcengine Seed TTS 3.0** | doubao-seed-tts-3.0 (fixed) | Inline Tags + natural-language instructions | ✅ | ✅ | ✅ (official console) | 16 | 119 + auto | ❌ |
 | **Bailian Qwen Audio 3.1 TTS Next** | qwen-audio-3.1-tts-next | Natural-language scene description (voice / emotion / effects) | ❌ | ❌ | ❌ | ❌ | Chinese, English | ❌ |

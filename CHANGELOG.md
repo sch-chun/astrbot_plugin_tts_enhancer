@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/).
 
+## [2.1.2] - 2026-12-10
+
+同步 Eleven v4 官方语言清单，能力文档由 90 种补至 128 种，并统一四语 README 与配置页口径。运行时行为不变。
+
+### Changed
+
+- **能力文档第 5 节**（`providers/docs/elevenlabs_v4.md`）：按官方当前列表补齐 38 个语言代码（亚齐语 `ace`、巴厘语 `ban`、高棉语 `km`、卢旺达语 `rw`、冲绳语 `ryu`、僧伽罗语 `si`、巽他语 `su`、鞑靼语 `tt`、藏语 `bo`、维吾尔语 `ug`、约鲁巴语 `yo`、扎扎语 `zza`、祖鲁语 `zu` 等），并标注 ISO 639-1 两位与 ISO 639-3 三位的取码规则。该文档随 SubAgent 系统提示注入，补齐后 SubAgent 才能识别并主动使用新语种。
+- **工具与配置文案**：`tts_enhance` 的 `language_code` 描述补充新语种示例；`_conf_schema.json` 与四语 i18n 提示注明 v4 覆盖 128 种语言；四语 README 的「语种」列由 90 更新为 128。
+- **回归测试**：新增 `test_docs_language_list_and_count_consistent`，校验语言清单为 128 个、无重复，且与文档宣称总数一致，防止清单与计数单边漂移。
+
+### Upgrade notes
+
+- 无配置变更；`language_code` 仍为自由文本，新增语种此前即可直接传入，本次仅为文档与提示词口径补全。
+
 ## [2.1.1] - 2026-12-07
 
 修复 AstrBot 生产布局下 LivingMemory 人格 ID 导入失败、长期记忆召回被静默跳过的问题。

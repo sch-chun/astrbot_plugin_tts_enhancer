@@ -12,7 +12,7 @@
 [![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.0-blueviolet)](https://github.com/AstrBotDevs/AstrBot)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](../../LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-v2.1.1-green)](../../CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v2.1.2-green)](../../CHANGELOG.md)
 
 ---
 
@@ -105,7 +105,7 @@ SubAgent は合成時に**このドキュメントを動的に読み取り**、�
 | **Fish Audio S2 Family** | s2.1-pro / s2-pro | 角括弧の感情・自然言語記述（71 個の参考タグ、文をまたいで切替） | ✅ | ✅ | ❌ | ❌ | 13 種 | ❌ |
 | **Fish Audio S3** | s3-pro / s3-pro-free | 角括弧の感情・自然言語記述（71 個の参考タグ）+ 7 個の部分指定タグ | ✅ | ✅ | ❌ | ❌ | 68 種（4 段階） | ❌ |
 | **Fish Audio Drama 3** | drama-3（固定） | 自然言語の演技指示 + 効果音・間 + 7 個の部分指定タグ | ✅ | ✅ | ❌ | ❌ | 多言語 | ❌ |
-| **Eleven v4** | v4 / v4 Turbo | 角括弧の感情タグ + `/IPA/` 発音 + 句読点/音声タグによる間 | ✅ | ✅ | ✅ | 広東語 | 90 種 | ❌ |
+| **Eleven v4** | v4 / v4 Turbo | 角括弧の感情タグ + `/IPA/` 発音 + 句読点/音声タグによる間 | ✅ | ✅ | ✅ | 広東語 | 128 種 | ❌ |
 | **StepFun StepAudio 3 TTS** | stepaudio-3-tts | `instruction` + テキスト内の `()` 指示 | ✅ | ✅ | ❌ | ❌ | 中国語中心 | ❌ |
 | **火山エンジン Seed TTS 3.0** | doubao-seed-tts-3.0（固定） | Inline Tag + 自然言語指示 | ✅ | ✅ | ✅（公式コンソール） | 16 種 | 119 種 + auto | ❌ |
 | **Bailian Qwen Audio 3.1 TTS Next** | qwen-audio-3.1-tts-next | 自然言語によるシーン記述（声質 / 感情 / 効果音） | ❌ | ❌ | ❌ | ❌ | 中国語、英語 | ❌ |

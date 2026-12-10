@@ -1849,7 +1849,7 @@
             "description": "默认语言代码",
             "type": "string",
             "default": "",
-            "hint": "Eleven 支持的语言代码（自由文本，模型不支持的代码会被静默忽略）；留空用音色/平台默认语言。工具参数 language_code 可逐句覆盖。常用示例：zh、en、ja、ko、fr、yue、pt、es"
+            "hint": "Eleven 支持的语言代码（自由文本，模型不支持的代码会被静默忽略）；留空用音色/平台默认语言。工具参数 language_code 可逐句覆盖。v4 覆盖 128 种语言，常用：zh、en、ja、ko、fr、yue、pt、es"
           },
           "base_url": {
             "description": "API 地址",

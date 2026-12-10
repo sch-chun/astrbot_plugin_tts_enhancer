@@ -6,6 +6,7 @@ httpx 被 mock 时的行为。
 """
 
 import os
+import re
 import time
 
 import httpx
@@ -60,6 +61,24 @@ def test_docs_loaded():
     assert "style/speed" not in docs
     assert "SSML" not in docs
     assert "<break" not in docs
+
+
+def test_docs_language_list_and_count_consistent():
+    """文档语言清单与宣称总数必须一致，防止清单或计数单边漂移。
+
+    官方 2026-12 起 v4 覆盖 128 种语言；Eleven 再扩语种时，清单段落、
+    「N 种」计数与本用例中硬编码的三处 128（两条断言 + 抽查集合）需一并更新。
+    只改文档会直接红灯，这是有意为之的守卫。
+    """
+    docs = _make_adapter().docs_content
+    section = docs.split("## 5. 支持语言", 1)[1]
+    list_line = next(line for line in section.splitlines() if line.startswith("亚齐语"))
+    codes = re.findall(r"`([a-z]{2,3})`", list_line)
+    assert len(codes) == len(set(codes)), "语言代码清单存在重复"
+    assert len(codes) == 128, f"语言代码清单应为 128 个，实际 {len(codes)}"
+    assert "128 种" in section
+    # 新增语种抽查（均为官方 2026-12 追加）：藏语、维吾尔语、爱尔兰语、祖鲁语
+    assert {"bo", "ug", "ga", "zu"} <= set(codes)
 
 
 def test_tool_schema_contract():
