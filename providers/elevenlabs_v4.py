@@ -112,7 +112,8 @@ class ElevenLabsV4Adapter(TTSProviderAdapter):
                 "type": "string",
                 "description": (
                     "Eleven 支持的语言代码（自由文本，无枚举；模型不支持的代码会被"
-                    "静默忽略）。v4 音色支持跨语种合成，可按需在文本中切换语言；"
+                    "静默忽略）。v4 现覆盖 128 种语言（含藏语 bo、维吾尔语 ug、"
+                    "爱尔兰语 ga、祖鲁语 zu 等），音色可跨语种合成；"
                     "留空则用供应商配置的默认语言。常用示例：zh、en、ja、ko、fr、yue、pt、es。"
                 ),
             },

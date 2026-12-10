@@ -824,7 +824,7 @@
           },
           "language_code": {
             "description": "既定言語コード",
-            "hint": "Elevenの言語コード（自由入力。モデルが非対応のコードは無視されます）。空欄の場合は音声／プラットフォームの既定言語。ツール引数language_codeで文ごとに上書き可能。例：zh、en、ja、ko、fr、yue、pt、es"
+            "hint": "Elevenの言語コード（自由入力。モデルが非対応のコードは無視されます）。空欄の場合は音声／プラットフォームの既定言語。ツール引数language_codeで文ごとに上書き可能。v4は128言語に対応。例：zh、en、ja、ko、fr、yue、pt、es"
           },
           "base_url": {
             "description": "APIエンドポイント",
