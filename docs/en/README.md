@@ -141,12 +141,15 @@ The plugin persists every TTS synthesis result (chat voice / voice preview / des
 
 ## Long-term Memory Retrieval (LivingMemory, optional)
 
-If the same AstrBot instance has the LivingMemory plugin installed and enabled, and a vector embedding model is configured, TTS Enhancer can recall related long-term memories before synthesis and inject them into the SubAgent as a reference for judging speech style (e.g. the user's stable voice preferences or conversation background), giving the voice a sense of "memory".
+TTS Enhancer calls LivingMemory's `memory-recall` plugin service before synthesis to recall related long-term memories and inject them into the SubAgent as a reference for judging speech style (e.g. the user's stable voice preferences or conversation background), giving the voice a sense of "memory".
 
-- `memory_retrieval_top_k`: number of memories to recall; `0` = disabled (default).
+Requires AstrBot >= 4.30.4 and LivingMemory >= 2.17.0, and a "Plugin · Live read" grant created under LivingMemory → Diagnostics → Plugins & API, with the one-time credential entered into `memory_retrieval_grant`. TTS calls the service during the current message flow, so no session UMO or persona ID is required; scope, whitelist, persona and origin restrictions are enforced by LivingMemory for that grant.
+
+- `memory_retrieval_top_k`: number of memories to recall; `0` = disabled (default); capped at the service limit of 20.
+- `memory_retrieval_grant`: LivingMemory read credential (masked input), obtained from a "Plugin · Live read" grant; recall is skipped when empty.
 - `memory_retrieval_query_strategy`: query source. `user_message` uses the text to synthesize; `prefix` uses a fixed prefix (avoids feeding unrelated synthesis text into retrieval and pulling in noise).
 - `memory_retrieval_prefix`: fixed retrieval prefix, shown and used only under the `prefix` strategy.
-- Fully graceful degradation: when LivingMemory is disabled, the Embedding Provider is missing, or a call fails, retrieval is silently skipped without affecting TTS synthesis.
+- Fully graceful degradation: when LivingMemory is missing, disabled or unsupported, the grant is missing or invalid, the Embedding Provider is missing, or a call fails, retrieval is skipped without affecting TTS synthesis.
 
 ---
 
@@ -167,7 +170,8 @@ enhance_llm_provider: ""          # Model used for enhancement (a cheaper/free m
 context_window: 10                # Context window (in turns)
 dual_output: false                # Output both text and voice
 # ---- Long-term memory retrieval (LivingMemory, optional) ----
-memory_retrieval_top_k: 0         # Recall count (0 = disabled)
+memory_retrieval_top_k: 0         # Recall count (0 = disabled, service cap 20)
+memory_retrieval_grant: ""        # LivingMemory "Plugin · Live read" grant credential
 memory_retrieval_query_strategy: "user_message"  # Query source: user_message / prefix
 memory_retrieval_prefix: "User voice preference"  # Fixed prefix (only used under prefix strategy)
 page_background: []               # Management page background image (file type; blank = hidden)

@@ -143,12 +143,15 @@ SubAgent は合成時に**このドキュメントを動的に読み取り**、�
 
 ## 長期記憶検索（LivingMemory、オプション）
 
-同じ AstrBot インスタンスに LivingMemory プラグインがインストール・有効化され、ベクトル埋め込みモデルが設定されている場合、TTS Enhancer は合成前に関連する長期記憶を呼び出し、音声スタイル判断の参考として SubAgent に注入できます（例：ユーザーの安定した音声の好み、会話の背景）。これにより音声に「記憶の感覚」を持たせます。
+TTS Enhancer は AstrBot のプラグイン間サービスで LivingMemory の `memory-recall` を呼び出し、合成前に類似する長期記憶を取得して SubAgent に注入し、音声スタイル判断の参考にします（例：ユーザーの安定した音声の好み、会話の背景）。
 
-- `memory_retrieval_top_k`：1 回の検索で呼び出す件数。`0` = 無効（デフォルトは無効）。
+AstrBot ≥4.30.4、LivingMemory ≥2.17.0 が必要です。LivingMemory の管理画面「診断 → プラグイン連携と API」で「プラグイン・現在のメッセージ読み取り専用」認可を作成し、一度だけ表示される認証情報を `memory_retrieval_grant` に入力してください。TTS は現在のメッセージ処理中に呼び出すため、セッション UMO やペルソナ ID の入力は不要です。作用域・ホワイトリスト・ペルソナ・取得元の制限は LivingMemory 側が認可に従って一括検証します。
+
+- `memory_retrieval_top_k`：1 回の検索で呼び出す件数。`0` = 無効（デフォルト）；サービス側の上限は 20 で、超える場合は 20 として扱われます。
+- `memory_retrieval_grant`：LivingMemory 読み取り認証情報（マスク入力）。「プラグイン連携と API」で「プラグイン・現在のメッセージ読み取り専用」認可を作成して取得します。未入力の場合、記憶検索はスキップされます。
 - `memory_retrieval_query_strategy`：検索キーワードの取得元。`user_message` は合成対象テキストを使用；`prefix` は固定プレフィックスを使用（朗読とは無関係な合成テキストを検索に混ぜてノイズを取り込むのを回避）。
 - `memory_retrieval_prefix`：固定検索プレフィックス。`prefix` 戦略の場合のみ表示・有効。
-- 全体を通してグレースフルデグラデーション：LivingMemory が無効、Embedding Provider が存在しない、呼び出しが異常終了した場合などは自動的にスキップし、TTS 合成に影響しません。
+- 全体を通してグレースフルデグラデーション：LivingMemory が未導入・無効・非対応、認可が未設定または無効、Embedding Provider が存在しない、呼び出しが異常終了した場合などは自動的にスキップし、TTS 合成に影響しません。
 
 ## クイックスタート
 
@@ -171,7 +174,8 @@ enhance_llm_provider: ""          # 拡張に使用するモデル（節約の�
 context_window: 10                # コンテキストのターン数
 dual_output: false                # テキストと音声を同時に出力
 # ---- 長期記憶検索（LivingMemory、オプション）----
-memory_retrieval_top_k: 0         # 検索件数（0=無効）
+memory_retrieval_top_k: 0         # 検索件数（0=無効、サービス上限 20）
+memory_retrieval_grant: ""        # LivingMemory「プラグイン・現在のメッセージ読み取り専用」認可の認証情報
 memory_retrieval_query_strategy: "user_message"  # キーワード取得元：user_message / prefix
 memory_retrieval_prefix: "ユーザーの音声の好み"  # 固定検索プレフィックス（prefix 戦略のみ有効）
 page_background: []               # 管理ページの背景画像（file 型、空=非表示）
