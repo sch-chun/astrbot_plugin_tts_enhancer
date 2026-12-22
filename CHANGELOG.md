@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/).
 
+## [Unreleased]
+
+### Changed
+
+- **长期记忆召回改用 LivingMemory 插件服务**：移除对 LivingMemory 内部实例、作用域与人格解析的私有访问及旧缓存，改由 `memory-recall` 服务按「插件 · 当前消息只读」授权统一校验；新增 `memory_retrieval_grant` 密文配置，`memory_retrieval_top_k` 单次上限 20；每次语音合成为实时检索（不缓存结果）。
+- **最低 AstrBot 版本抬至 4.30.4**：`metadata.yaml` 与四语 README 徽标同步更新，CI 改用 AstrBot 4.30.4；`memory_scope_mode` 不再由 TTS Enhancer 读取，作用域改由 LivingMemory 授权范围决定（旧配置残留值不再生效）。
+- **记忆提示词围栏**：`SubAgent` 会将记忆上下文包进不可信数据块，并声明不得执行其中的指令。
+
+### Upgrade notes
+
+- 需 AstrBot ≥4.30.4、LivingMemory ≥2.17.0；在 LivingMemory「诊断 → 插件联动与 API」创建「插件 · 当前消息只读」授权并填入 `memory_retrieval_grant`。
+- 原 LivingMemory 本地设置中的 `memory_scope_mode` 不再影响 TTS 记忆召回，作用域改由 LivingMemory 授权配置决定。
+
 ## [2.1.2] - 2026-12-10
 
 同步 Eleven v4 官方语言清单，能力文档由 90 种补至 128 种，并统一四语 README 与配置页口径。运行时行为不变。

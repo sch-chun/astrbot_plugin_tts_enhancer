@@ -9,7 +9,7 @@
 > **Let AstrBot's replies carry natural emotion, dialect, and a personalized voice —**
 > closing the gap between "plain-text input" and the rich capabilities of modern TTS providers, with a highly pluggable architecture for wiring in any speech service.
 
-[![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.0-blueviolet)](https://github.com/AstrBotDevs/AstrBot)
+[![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.4-blueviolet)](https://github.com/AstrBotDevs/AstrBot)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](../../LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
 [![Version](https://img.shields.io/badge/version-v2.1.2-green)](../../CHANGELOG.md)
@@ -150,6 +150,7 @@ Requires AstrBot >= 4.30.4 and LivingMemory >= 2.17.0, and a "Plugin · Live rea
 - `memory_retrieval_query_strategy`: query source. `user_message` uses the text to synthesize; `prefix` uses a fixed prefix (avoids feeding unrelated synthesis text into retrieval and pulling in noise).
 - `memory_retrieval_prefix`: fixed retrieval prefix, shown and used only under the `prefix` strategy.
 - Fully graceful degradation: when LivingMemory is missing, disabled or unsupported, the grant is missing or invalid, the Embedding Provider is missing, or a call fails, retrieval is skipped without affecting TTS synthesis.
+- Every synthesis performs a live retrieval without caching results, so memory updates and grant revocations take effect immediately.
 
 ---
 
