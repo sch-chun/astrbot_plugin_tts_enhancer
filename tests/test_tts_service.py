@@ -37,7 +37,13 @@ class FakeSubAgent:
         memory_context="",
         **kwargs,
     ):
-        self.calls.append({"tool_set": tool_set, "persona": persona})
+        self.calls.append(
+            {
+                "tool_set": tool_set,
+                "persona": persona,
+                "memory_context": memory_context,
+            }
+        )
         if self.raise_exc:
             raise self.raise_exc
         # 每次调用返回结果列表中的第 n 项，超出则重复最后一项
@@ -264,6 +270,63 @@ class TestSynthesizeSelection:
         service.sub_agent = FakeSubAgent(results=[{"text": "增强后的文本"}])
         await service.synthesize("原始文本", DummyEvent(), [])
         assert adapter.call_api_calls[0]["text"] == "增强后的文本"
+
+
+class TestMemoryRecall:
+    """长期记忆召回：配置读取与 memory-recall 服务参数透传。"""
+
+    async def test_memory_recall_receives_grant_and_prefix_query(
+        self, monkeypatch, conv_mgr, persona_mgr
+    ):
+        adapter = RecordingAdapter(docs="# docs", return_path="/tmp/x.mp3")
+        service = _make_service(
+            monkeypatch,
+            [{"__template_key": "x"}],
+            {
+                "memory_retrieval_top_k": 5,
+                "memory_retrieval_grant": "  lm_test_grant  ",
+                "memory_retrieval_query_strategy": "prefix",
+                "memory_retrieval_prefix": "语音偏好",
+            },
+            adapter=adapter,
+            conversation_manager=conv_mgr,
+            persona_manager=persona_mgr,
+        )
+        calls = []
+
+        async def fake_recall(*, query, top_k=5, grant=""):
+            calls.append((query, top_k, grant))
+            return "【LivingMemory 长期记忆参考】\n- 记忆A"
+
+        service.lm_bridge.recall_for_tts = fake_recall
+        service.sub_agent = FakeSubAgent(results=[{"text": "增强文本"}])
+        await service.synthesize("待合成文本", DummyEvent(), [])
+        assert calls == [("语音偏好", 5, "lm_test_grant")]
+        assert (
+            service.sub_agent.calls[0]["memory_context"]
+            == "【LivingMemory 长期记忆参考】\n- 记忆A"
+        )
+
+    async def test_memory_recall_disabled_by_default(
+        self, monkeypatch, conv_mgr, persona_mgr
+    ):
+        adapter = RecordingAdapter(docs="# docs", return_path="/tmp/x.mp3")
+        service = _make_service(
+            monkeypatch,
+            [{"__template_key": "x"}],
+            {},
+            adapter=adapter,
+            conversation_manager=conv_mgr,
+            persona_manager=persona_mgr,
+        )
+
+        async def fail_if_called(**_kwargs):
+            raise AssertionError("memory recall should not run when top_k=0")
+
+        service.lm_bridge.recall_for_tts = fail_if_called
+        service.sub_agent = FakeSubAgent(results=[{"text": "增强文本"}])
+        await service.synthesize("待合成文本", DummyEvent(), [])
+        assert service.sub_agent.calls[0]["memory_context"] == ""
 
 
 class TestSubAgentResultHandling:

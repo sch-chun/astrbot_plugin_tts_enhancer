@@ -14,6 +14,21 @@
 import inspect
 
 
+def test_plugin_service_registry_contract():
+    """LivingMemoryBridge 依赖 AstrBot 4.30.4+ 的插件间服务 API。"""
+    from astrbot.api.star import ServiceUnavailableError
+    from astrbot.core.star.plugin_service import PluginServiceRegistry
+
+    assert issubclass(ServiceUnavailableError, Exception)
+    require = PluginServiceRegistry.require
+    assert inspect.iscoroutinefunction(require)
+    params = inspect.signature(require).parameters
+    for name in ("plugin_id", "service_id", "timeout"):
+        assert name in params, f"PluginServiceRegistry.require 缺少参数 {name}"
+    assert params["timeout"].kind is inspect.Parameter.KEYWORD_ONLY
+    assert params["timeout"].default == 5
+
+
 def test_provider_text_chat_is_async_and_takes_plugin_kwargs():
     """sub_agent.py 以关键字调用 text_chat，这些参数名必须依旧存在。"""
     from astrbot.core.provider.provider import Provider
@@ -42,9 +57,9 @@ def test_llm_response_exposes_fields_read_by_subagent():
 
 
 def test_resolve_selected_persona_matches_min_supported_astrbot():
-    """钉住 AstrBot 4.30.0 的正式签名：仅 keyword-only 的 umo / platform_name。
+    """钉住 AstrBot 4.30.4 起沿用的正式签名：仅 keyword-only 的 umo / platform_name。
 
-    插件已声明 ``astrbot_version: ">=4.30.0"`` 并删除旧签名的兼容层，因此这里
+    插件已声明 ``astrbot_version: ">=4.30.4"`` 并删除旧签名的兼容层，因此这里
     不再容忍 ``conversation_persona_id``：该参数一旦回魂，说明最低版本声明或
     调用点需要重新对齐。
     """

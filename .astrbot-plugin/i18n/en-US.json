@@ -43,7 +43,11 @@
     },
     "memory_retrieval_top_k": {
       "description": "Memory recall count",
-      "hint": "Works with LivingMemory. Requires the LivingMemory plugin to be installed, otherwise memory retrieval is disabled. Number of long-term memories returned; 0 = disable memory retrieval."
+      "hint": "Recalls long-term memories through LivingMemory's memory-recall plugin service. Requires AstrBot >= 4.30.4 and LivingMemory >= 2.17.0, plus a 'Plugin · Live read' grant from LivingMemory entered in memory_retrieval_grant. 0 = disable memory retrieval; values above 20 are capped at 20."
+    },
+    "memory_retrieval_grant": {
+      "description": "LivingMemory read grant",
+      "hint": "Create a 'Plugin · Live read' grant under LivingMemory → Diagnostics → Plugins & API and enter the credential returned once here; memory recall is skipped when empty."
     },
     "memory_retrieval_query_strategy": {
       "description": "Retrieval keyword source",

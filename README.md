@@ -9,10 +9,10 @@
 > **让 AstrBot 的回复自然带上情感、方言与个性化声音，**  
 > 解决"传统文本输入"与"TTS 供应商丰富能力"之间的不平衡，以高可插拔架构轻松接入任意语音服务。
 
-[![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.0-blueviolet)](https://github.com/AstrBotDevs/AstrBot)
+[![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.4-blueviolet)](https://github.com/AstrBotDevs/AstrBot)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-v2.1.2-green)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v2.2.0-green)](CHANGELOG.md)
 
 ---
 
@@ -139,12 +139,15 @@ SubAgent 在合成时会**动态读取这份文档**，根据对话上下文生�
 
 ## 长期记忆检索（LivingMemory，可选）
 
-若同一 AstrBot 实例已安装并启用 LivingMemory 插件、且配置了向量嵌入模型，TTS Enhancer 可在合成语音前召回相关长期记忆，注入 SubAgent 作为语音风格判断的参考（例如用户稳定的语音偏好、对话背景），让语音更具「记忆感」。
+TTS Enhancer 通过 AstrBot 的插件间服务调用 LivingMemory 的 `memory-recall`，在合成语音前召回相关长期记忆，注入 SubAgent 作为语音风格判断的参考（例如用户稳定的语音偏好、对话背景），让语音更具「记忆感」。
 
-- `memory_retrieval_top_k`：单次召回条数，`0` = 关闭（默认关闭）。
+需要 AstrBot ≥4.30.4、LivingMemory ≥2.17.0，并在 LivingMemory 管理面板「诊断 → 插件联动与 API」创建「插件 · 当前消息只读」授权，把一次性返回的凭证填入 `memory_retrieval_grant`。TTS 在当前消息处理期调用服务，无需填写会话 UMO 或人格 ID；作用域、白名单、人格与来源限制由 LivingMemory 按授权统一校验。
+
+- `memory_retrieval_top_k`：单次召回条数，`0` = 关闭（默认）；服务端单次上限 20，超过按 20 处理。
+- `memory_retrieval_grant`：LivingMemory 读取凭证（密文输入），在「插件联动与 API」创建「插件 · 当前消息只读」授权后获得；未填写则跳过记忆召回。
 - `memory_retrieval_query_strategy`：检索关键词来源。`user_message` 用待合成文本；`prefix` 用固定前缀（避免把与朗读无关的待合成文本拼进检索、召回噪声）。
 - `memory_retrieval_prefix`：固定检索前缀，仅在 `prefix` 策略下显示并生效。
-- 全程优雅降级：LivingMemory 未启用、Embedding Provider 缺失或调用异常时自动跳过，不影响 TTS 合成。
+- 全程优雅降级：LivingMemory 未安装 / 未启用 / 版本不支持、授权缺失或失效、Embedding Provider 缺失或调用异常时自动跳过，不影响 TTS 合成。
 
 ## 快速开始
 
@@ -170,7 +173,8 @@ enhance_llm_provider: ""          # 用于增强的模型（为了省钱可以�
 context_window: 10                # 上下文轮次
 dual_output: false                # 同时输出文本和语音
 # ---- 长期记忆检索（LivingMemory，可选）----
-memory_retrieval_top_k: 0         # 召回条数（0=关闭）
+memory_retrieval_top_k: 0         # 召回条数（0=关闭，服务端上限 20）
+memory_retrieval_grant: ""        # LivingMemory「插件 · 当前消息只读」授权凭证
 memory_retrieval_query_strategy: "user_message"  # 关键词来源：user_message / prefix
 memory_retrieval_prefix: "用户语音偏好"  # 固定检索前缀（仅 prefix 策略生效）
 page_background: []               # 管理页背景图（file 类型，留空=不显示）

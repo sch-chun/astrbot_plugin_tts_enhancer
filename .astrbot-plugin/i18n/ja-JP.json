@@ -43,7 +43,11 @@
     },
     "memory_retrieval_top_k": {
       "description": "記憶召回件数",
-      "hint": "LivingMemoryと連携：LivingMemoryプラグインの導入が必要です。未導入の場合は記憶検索は無効になります。召回（recall）が返す長期記憶の件数。0＝記憶検索を無効化"
+      "hint": "LivingMemory の memory-recall プラグインサービス経由で長期記憶を取得します。AstrBot ≥4.30.4、LivingMemory ≥2.17.0、および LivingMemory の「プラグイン・現在のメッセージ読み取り専用」認可で発行された認証情報を memory_retrieval_grant に設定する必要があります。0 = 記憶検索を無効化。20 を超える値は 20 として扱われます。"
+    },
+    "memory_retrieval_grant": {
+      "description": "LivingMemory 読み取り認証情報",
+      "hint": "LivingMemory の「診断 → プラグイン連携と API」で「プラグイン・現在のメッセージ読み取り専用」認可を作成し、一度だけ表示される認証情報をここに入力します。未入力の場合、記憶検索はスキップされます。"
     },
     "memory_retrieval_query_strategy": {
       "description": "検索キーワードの由来",

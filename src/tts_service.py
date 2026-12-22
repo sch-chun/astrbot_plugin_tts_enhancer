@@ -54,7 +54,7 @@ class TTSService:
         # 后台落盘任务集合：避免 asyncio.create_task 产生的任务被 GC 提前回收。
         self._record_tasks: set[asyncio.Task] = set()
         self.sub_agent = TTSSubAgent(context, config.raw_config)
-        # LivingMemory 桥接：合成前召回长期记忆作为 SubAgent 上下文（未安装时自动降级）
+        # LivingMemory 插件服务桥接：合成前召回长期记忆作为 SubAgent 上下文（不可用时降级）
         self.lm_bridge = LivingMemoryBridge(context)
 
     async def get_context_messages(self, event: AstrMessageEvent) -> list[dict]:
@@ -161,8 +161,9 @@ class TTSService:
             persona, persona_id = "", ""
         logger.debug(f"persona: {persona}")
 
-        # 长期记忆检索：合成前召回 LivingMemory 相关上下文，供 SubAgent 判断语音风格。
-        # 召回条数 top_k <= 0 即视为关闭；任何失败都降级为空，不阻塞 TTS 合成。
+        # 长期记忆检索：合成前经 LivingMemory memory-recall 服务召回相关上下文，
+        # 供 SubAgent 判断语音风格。top_k <= 0 视为关闭；缺少授权凭证、服务
+        # 不可用或调用失败均降级为空，不阻塞 TTS 合成。
         memory_context = ""
         top_k = int(self.config.get("memory_retrieval_top_k", 0) or 0)
         if top_k > 0:
@@ -178,8 +179,9 @@ class TTSService:
                     query = prefix
                 else:
                     query = raw_text
+                grant = str(self.config.get("memory_retrieval_grant", "") or "").strip()
                 recalled = await self.lm_bridge.recall_for_tts(
-                    event=event, query=query, top_k=top_k
+                    query=query, top_k=top_k, grant=grant
                 )
                 if recalled:
                     memory_context = recalled

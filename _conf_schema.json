@@ -74,7 +74,14 @@
     "description": "记忆召回条数",
     "type": "int",
     "default": 0,
-    "hint": "LivingMemory 联动：需安装 LivingMemory 插件才可用，未安装则记忆检索不生效；召回返回的长期记忆条数，0 = 关闭记忆检索"
+    "hint": "通过 LivingMemory 的 memory-recall 插件服务召回长期记忆；0 = 关闭（默认）。需 AstrBot ≥4.30.4、LivingMemory ≥2.17.0，并在 LivingMemory 中创建「插件 · 当前消息只读」授权后填写 memory_retrieval_grant；单次最多 20 条，超过按 20 处理"
+  },
+  "memory_retrieval_grant": {
+    "description": "LivingMemory 读取凭证",
+    "type": "string",
+    "default": "",
+    "secret": true,
+    "hint": "在 LivingMemory 的「诊断 → 插件联动与 API」创建「插件 · 当前消息只读」授权，把一次性返回的凭证填到这里；未填写则跳过记忆召回"
   },
   "memory_retrieval_query_strategy": {
     "description": "检索关键词来源",
