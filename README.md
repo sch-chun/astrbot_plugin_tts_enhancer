@@ -12,7 +12,7 @@
 [![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.4-blueviolet)](https://github.com/AstrBotDevs/AstrBot)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-v2.1.2-green)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v2.2.0-green)](CHANGELOG.md)
 
 ---
 
@@ -148,7 +148,6 @@ TTS Enhancer 通过 AstrBot 的插件间服务调用 LivingMemory 的 `memory-re
 - `memory_retrieval_query_strategy`：检索关键词来源。`user_message` 用待合成文本；`prefix` 用固定前缀（避免把与朗读无关的待合成文本拼进检索、召回噪声）。
 - `memory_retrieval_prefix`：固定检索前缀，仅在 `prefix` 策略下显示并生效。
 - 全程优雅降级：LivingMemory 未安装 / 未启用 / 版本不支持、授权缺失或失效、Embedding Provider 缺失或调用异常时自动跳过，不影响 TTS 合成。
-- 每次语音合成为实时检索，不缓存结果，记忆更新或授权吊销即时生效。
 
 ## 快速开始
 

@@ -12,7 +12,7 @@
 [![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.4-blueviolet)](https://github.com/AstrBotDevs/AstrBot)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](../../LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-v2.1.2-green)](../../CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v2.2.0-green)](../../CHANGELOG.md)
 
 ---
 
@@ -150,7 +150,6 @@ TTS Enhancer вызывает сервис плагина `memory-recall` в Liv
 - `memory_retrieval_query_strategy`: источник поискового запроса. `user_message` использует текст для синтеза; `prefix` использует фиксированный префикс (чтобы не подмешивать в поиск не относящийся к чтению текст и не подтягивать шум).
 - `memory_retrieval_prefix`: фиксированный префикс поиска, показывается и применяется только при стратегии `prefix`.
 - Полная деградация без сбоев: если LivingMemory не установлен, отключён или не поддерживается, разрешение отсутствует или недействительно, нет Embedding Provider или вызов завершился ошибкой, извлечение тихо пропускается без влияния на TTS-синтез.
-- Каждый синтез выполняет поиск в реальном времени без кэширования результатов, поэтому обновления памяти и отзыв разрешения применяются сразу.
 
 ---
 

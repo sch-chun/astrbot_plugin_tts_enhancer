@@ -12,7 +12,7 @@
 [![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.4-blueviolet)](https://github.com/AstrBotDevs/AstrBot)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](../../LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-v2.1.2-green)](../../CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v2.2.0-green)](../../CHANGELOG.md)
 
 ---
 
@@ -152,7 +152,6 @@ AstrBot ≥4.30.4、LivingMemory ≥2.17.0 が必要です。LivingMemory の管
 - `memory_retrieval_query_strategy`：検索キーワードの取得元。`user_message` は合成対象テキストを使用；`prefix` は固定プレフィックスを使用（朗読とは無関係な合成テキストを検索に混ぜてノイズを取り込むのを回避）。
 - `memory_retrieval_prefix`：固定検索プレフィックス。`prefix` 戦略の場合のみ表示・有効。
 - 全体を通してグレースフルデグラデーション：LivingMemory が未導入・無効・非対応、認可が未設定または無効、Embedding Provider が存在しない、呼び出しが異常終了した場合などは自動的にスキップし、TTS 合成に影響しません。
-- 音声合成ごとにリアルタイム検索し、結果をキャッシュしません。記憶の更新や認可の失効が即時反映されます。
 
 ## クイックスタート
 
