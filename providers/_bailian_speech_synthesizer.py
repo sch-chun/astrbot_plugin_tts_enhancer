@@ -977,6 +977,9 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
         url = f"https://{workspace_id}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization"
         headers = http.bearer_headers(api_key)
 
+        # 注：官方文档只对 input.instruction 明确了「汉字 2 / 其他 1」的加权口径；
+        # voice_prompt 的 500 上限暂沿用本适配器覆写的同口径（与前端提示文案一致），
+        # 若后续官方明确按纯字符数计，仅需调整此处校验。
         self.validate_text_length(
             text=voice_prompt, max_len=500, field_name="voice_prompt"
         )

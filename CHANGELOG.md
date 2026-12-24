@@ -14,8 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ### Changed
 
+- **前端字符计数口径补齐**：`useTextValidator.countChars` 由仅认 `U+4E00–U+9FFF` 改为与后端 `_is_han_char` 同口径，覆盖 CJK 扩展 A~I、兼容表意文字、带方框 CJK 表意文字及 `々`/`〇`，按码点而非 UTF-16 码元计数，避免扩展区字符在 UI 与后端之间出现计数差。
 - **文档同步**：四语 README 补充百炼 `instruction` 限制说明；四语 `ARCHITECTURE.md` / `DEVELOPMENT.md` 补充 `_count_text_chars()` 覆写与文本计数约定。
-- **回归测试**：`tests/test_bailian_provider.py` 新增 17 个 instruction 计数、边界校验、截断与 payload 用例。
+- **回归测试**：`tests/test_bailian_provider.py` 新增 17 个 instruction 计数、边界校验、截断与 payload 用例；新增 `tests/useTextValidator.test.mjs` 覆盖扩展区、兼容表意文字与 `validateText` 边界。
 
 ## [2.2.0] - 2026-12-22
 
