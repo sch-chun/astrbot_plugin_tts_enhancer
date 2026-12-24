@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/).
 
+## [Unreleased]
+
+### Fixed
+
+- **百炼 TTS `instruction` 100 字符上限对齐**：Qwen Audio 3.0 / 3.1、CosyVoice v3.5 共享的 `BailianSpeechSynthesizerAdapter` 按官方口径（汉字含简繁、日文汉字、韩文汉字按 2 字符计，标点、字母、数字、假名、谚文等按 1 字符计）覆写基类 `_count_text_chars()`；`instruction` 超限或非字符串时 `validate_params` 直接拒绝并回灌 SubAgent 精简重试，`sanitize_params` / `call_api` 兜底按加权边界截断；工具 schema 与 6 份百炼能力文档同步写明限制。
+- **`voice_prompt` 计数口径与前端对齐**：覆写后的 `_count_text_chars()` 同时作用于基类 `validate_text_length()`，假名、谚文、全角标点不再按 2 计，与前端 `useTextValidator.countChars`（汉字按 2 字符计算）一致。
+
+### Changed
+
+- **前端字符计数口径补齐**：`useTextValidator.countChars` 由仅认 `U+4E00–U+9FFF` 改为与后端 `_is_han_char` 同口径，覆盖 CJK 扩展 A~I、兼容表意文字、带方框 CJK 表意文字及 `々`/`〇`，按码点而非 UTF-16 码元计数，避免扩展区字符在 UI 与后端之间出现计数差。
+- **文档同步**：四语 README 补充百炼 `instruction` 限制说明；四语 `ARCHITECTURE.md` / `DEVELOPMENT.md` 补充 `_count_text_chars()` 覆写与文本计数约定。
+- **回归测试**：`tests/test_bailian_provider.py` 新增 17 个 instruction 计数、边界校验、截断与 payload 用例；新增 `tests/useTextValidator.test.mjs` 覆盖扩展区、兼容表意文字与 `validateText` 边界。
+
 ## [2.2.0] - 2026-12-22
 
 ### Changed

@@ -198,7 +198,7 @@ flowchart TD
 **通用工具（基类已实现，可直接用）：**
 
 - 类型安全转换：`_as_float(value)`、`_as_int(value)`（兼容 LLM 以字符串返回的数字，排除 `bool`）。
-- 校验：`validate_voice_id(...)`（长度 8–256、首字母、字符集、末位约束）、`_count_text_chars(text)`（CJK/全角/emoji 按 2 计）、`validate_text_length(...)`（基于上述计数）。
+- 校验：`validate_voice_id(...)`（长度 8–256、首字母、字符集、末位约束）、`_count_text_chars(text)`（默认按东亚宽度口径 CJK/全角/emoji 计 2，子类可覆写）、`validate_text_length(...)`（基于上述计数）。
 - 参数处理：`validate_params(params) -> (bool, str)`、`sanitize_params(params) -> dict`（子类覆盖以实现具体范围/枚举校验）。
 
 **文档与元数据：**
@@ -224,6 +224,7 @@ flowchart TD
 - 由 `MODEL_NAME`（如 `qwen-audio-3.0-tts`、`cosyvoice-v3.5`）、`VALID_LANGS` 驱动，子类只需声明这两者与少量差异即可接入。
 - 实现 `get_tool_schema()`（`tts_enhance`：text/instruction/volume/rate/pitch/language_hints）、`get_subagent_system_prompt()`、`call_api()`、`validate_params/sanitize_params`、`create_voice`（克隆/设计分支）、`list_voice`、`delete_voice`。
 - `_extract_model_from_voice_id()`：从复刻音色 ID 解析 `flash/plus`，解决 model 版本自动匹配。
+- `instruction` 长度治理：覆写基类 `_count_text_chars()` 以匹配百炼口径（汉字按 2 字符，标点、字母、数字、假名、谚文等按 1 字符）；`instruction` 超过 100 字符时 `validate_params` 拒绝并让 SubAgent 重试，`sanitize_params` / `call_api` 兜底按加权边界截断（`MAX_INSTRUCTION_CHARS = 100`）。
 - 初始化时对 `entry` 中的 `api_key` 脱敏以避免写入 debug 日志，并检查 `model` 与音色 ID 解析值是否冲突。
 
 具体百炼适配器（如 `bailian_qwen_audio_3_0_tts.py`）往往只有数行，仅声明 `MODEL_NAME` 等差异。

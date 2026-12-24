@@ -6,6 +6,7 @@ from pathlib import Path
 import random
 import re
 import traceback
+import unicodedata
 
 import httpx
 
@@ -30,6 +31,12 @@ _DATA_URL_RE = re.compile(
 # 百炼 seed 合法区间（官方文档：0~65535 为固定种子，范围之外由服务端随机）。
 SEED_MIN = 0
 SEED_MAX = 65535
+
+# 百炼非实时语音合成：input.instruction 上限 100 个字符，超出部分服务端会截断。
+# 计数口径由本适配器覆写的 _count_text_chars 实现（汉字 2，其他 1），与基类默认的
+# 东亚宽度规则不同：汉字（简体、繁体、日文汉字、韩文汉字）按 2 个字符计，其他字符
+# （含全角标点、字母、数字、假名、谚文等）一律按 1 个计。
+MAX_INSTRUCTION_CHARS = 100
 
 # 复刻与声音设计音色创建后，百炼均会异步部署（DEPLOYING → OK）。状态查询交由
 # 前端轮询 /voice/query（见 main.py），后端创建即返回初始状态，不阻塞等待部署。
@@ -159,6 +166,46 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
                 f"model='{parsed_model}' 不一致，合成时将使用解析值。请检查配置。"
             )
 
+    # ———————— 文本计数（覆写基类） ————————
+
+    @staticmethod
+    def _is_han_char(ch: str) -> bool:
+        """判断字符是否属于百炼计数口径中的「汉字」。
+
+        涵盖 CJK 统一表意文字及其扩展区、兼容表意文字（即简体、繁体、日文汉字、
+        韩文汉字）；``々``（U+3005）与 ``〇``（U+3007）按汉字保守计 2，避免低估。
+        """
+        if ch in ("\u3005", "\u3007"):
+            return True
+        name = unicodedata.name(ch, "")
+        return "CJK UNIFIED IDEOGRAPH" in name or "CJK COMPATIBILITY IDEOGRAPH" in name
+
+    def _count_text_chars(self, text: str) -> int:
+        """覆写基类默认的东亚宽度规则：百炼口径汉字 2、其他字符（含全角标点、
+        假名、谚文等）一律 1。
+
+        基类 ``validate_text_length``（如声音设计 ``voice_prompt`` 上限 500）也随之
+        使用本规则，与前端 ``useTextValidator.countChars`` 的「汉字按 2 字符计算」
+        提示口径一致。
+        """
+        if not text:
+            return 0
+        return sum(2 if self._is_han_char(ch) else 1 for ch in text)
+
+    def _truncate_instruction(self, text: str) -> str:
+        """按百炼加权规则保留不超过 MAX_INSTRUCTION_CHARS 的最长前缀。"""
+        if self._count_text_chars(text) <= MAX_INSTRUCTION_CHARS:
+            return text
+        used = 0
+        kept: list[str] = []
+        for ch in text:
+            weight = 2 if self._is_han_char(ch) else 1
+            if used + weight > MAX_INSTRUCTION_CHARS:
+                break
+            kept.append(ch)
+            used += weight
+        return "".join(kept)
+
     # ———————— 语音合成 ————————
 
     def _load_design_docs(self) -> str:
@@ -207,7 +254,15 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
                 "type": "object",
                 "properties": {
                     "text": {"type": "string", "description": "需要合成的文本。"},
-                    "instruction": {"type": "string", "description": "自然语言指令。"},
+                    "instruction": {
+                        "type": "string",
+                        "description": (
+                            "自然语言指令，用于描述语种、方言、情感、语速等表现。"
+                            f"总长度不超过 {MAX_INSTRUCTION_CHARS} 个字符"
+                            "（汉字按 2 个字符计，标点、字母、数字、假名、谚文等"
+                            "按 1 个字符计），超出会被服务端截断，请保持简洁。"
+                        ),
+                    },
                     "volume": {
                         "type": "integer",
                         "minimum": 0,
@@ -393,8 +448,17 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
         }
 
         # 可选参数（仅当存在时添加）
-        if final_instruction:
-            payload["input"]["instruction"] = final_instruction
+        if isinstance(final_instruction, str):
+            final_instruction = final_instruction.strip()
+        if final_instruction and isinstance(final_instruction, str):
+            clamped = self._truncate_instruction(final_instruction)
+            if clamped != final_instruction:
+                logger.warning(
+                    f"{self.template_key} instruction 超出百炼上限 "
+                    f"{MAX_INSTRUCTION_CHARS} 字符（汉字按 2 计，当前 "
+                    f"{self._count_text_chars(final_instruction)}），已截断"
+                )
+            payload["input"]["instruction"] = clamped
         if final_volume is not None:
             payload["input"]["volume"] = final_volume
         if final_rate is not None:
@@ -490,6 +554,24 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
             tuple[bool, str]: 验证结果，第一个元素表示是否通过验证，
                               第二个元素是错误信息（验证失败时）
         """
+        if "instruction" in params and params["instruction"] is not None:
+            instruction = params["instruction"]
+            if not isinstance(instruction, str):
+                return (
+                    False,
+                    f"instruction 必须是字符串。当前值: {instruction}",
+                )
+            length = self._count_text_chars(instruction)
+            if length > MAX_INSTRUCTION_CHARS:
+                return (
+                    False,
+                    (
+                        "instruction 超过百炼上限：按汉字 2 字符、其他字符 1 字符计算，"
+                        f"当前 {length} 字符，上限 {MAX_INSTRUCTION_CHARS} 字符。"
+                        "请精简指令后重试。"
+                    ),
+                )
+
         if "volume" in params:
             vol = self._as_int(params["volume"])
             if vol is None or not (0 <= vol <= 100):
@@ -550,7 +632,21 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
         """
         sanitized = {}
         sanitized["text"] = params.get("text", "")
-        sanitized["instruction"] = params.get("instruction", "")
+        instruction = params.get("instruction", "")
+        if isinstance(instruction, str):
+            instruction = instruction.strip()
+            if self._count_text_chars(instruction) > MAX_INSTRUCTION_CHARS:
+                logger.warning(
+                    f"instruction 超过百炼上限 {MAX_INSTRUCTION_CHARS} 字符"
+                    f"（汉字按 2 计，当前 {self._count_text_chars(instruction)}），"
+                    "已截断"
+                )
+                instruction = self._truncate_instruction(instruction)
+            sanitized["instruction"] = instruction
+        else:
+            if instruction:
+                logger.warning(f"丢弃非法的 instruction 参数: {instruction}")
+            sanitized["instruction"] = ""
         if "volume" in params:
             vol = self._as_int(params["volume"])
             if vol is not None and 0 <= vol <= 100:
@@ -881,6 +977,9 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
         url = f"https://{workspace_id}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization"
         headers = http.bearer_headers(api_key)
 
+        # 注：官方文档只对 input.instruction 明确了「汉字 2 / 其他 1」的加权口径；
+        # voice_prompt 的 500 上限暂沿用本适配器覆写的同口径（与前端提示文案一致），
+        # 若后续官方明确按纯字符数计，仅需调整此处校验。
         self.validate_text_length(
             text=voice_prompt, max_len=500, field_name="voice_prompt"
         )

@@ -17,6 +17,7 @@ from astrbot_plugin_tts_enhancer.providers import (
     _bailian_speech_synthesizer as bailian_module,
 )
 from astrbot_plugin_tts_enhancer.providers._bailian_speech_synthesizer import (
+    MAX_INSTRUCTION_CHARS,
     BailianSpeechSynthesizerAdapter,
     _validate_clone_data_url,
 )
@@ -156,6 +157,107 @@ class TestGetToolSchema:
         ):
             schema = cls({"__template_key": cls.__name__}).get_tool_schema().parameters
             assert "enable_markdown_filter" in schema["properties"]
+
+    def test_instruction_description_states_limit(self, adapter):
+        props = adapter.get_tool_schema().parameters["properties"]
+        desc = props["instruction"]["description"]
+        assert "100" in desc
+        assert "汉字按 2 个字符计" in desc
+        # maxLength 按码点计数，与百炼「汉字 2、其他 1」的加权口径不同，不能混用
+        assert "maxLength" not in props["instruction"]
+
+
+class TestInstructionLimit:
+    """百炼 instruction 上限 100 字符：汉字按 2 计，标点/字母/数字/假名/谚文按 1 计。"""
+
+    def test_count_text_chars_overrides_base_rule(self, adapter):
+        # 覆写基类 _count_text_chars：汉字 2；全角标点、字母、数字、假名、谚文、emoji 均 1
+        assert adapter._count_text_chars("你好") == 4
+        assert adapter._count_text_chars("請用河南話") == 10  # 繁体
+        assert adapter._count_text_chars("日本語") == 6  # 日文汉字
+        assert adapter._count_text_chars("韓國") == 4  # 韩文汉字
+        assert adapter._count_text_chars("你好，世界！") == 10  # 基类旧口径为 12
+        assert adapter._count_text_chars("abc123") == 6
+        assert adapter._count_text_chars("こんにちは") == 5  # 基类旧口径为 10
+        assert adapter._count_text_chars("안녕하세요") == 5
+        assert adapter._count_text_chars("😀") == 1
+        assert adapter._count_text_chars("") == 0
+        assert adapter._count_text_chars(None) == 0
+
+    def test_shared_validate_text_length_uses_override(self, adapter):
+        # 基类 validate_text_length 随覆写生效：假名/全角标点不再按 2 计
+        adapter.validate_text_length("あ" * 500, max_len=500)
+        adapter.validate_text_length("你好，" * 100, max_len=500)  # 100*(2+2+1)=500
+        with pytest.raises(ValueError, match="长度必须为"):
+            adapter.validate_text_length("你" * 251, max_len=500)  # 502
+        with pytest.raises(ValueError, match="长度必须为"):
+            adapter.validate_text_length("你好，" * 100 + "a", max_len=500)
+
+    def test_truncate_keeps_longest_prefix_within_budget(self, adapter):
+        assert adapter._truncate_instruction("你" * 60) == "你" * 50
+        assert adapter._truncate_instruction("a" + "你" * 60) == "a" + "你" * 49
+        assert adapter._truncate_instruction("a" * 100) == "a" * 100
+        assert adapter._truncate_instruction("a" * 101) == "a" * 100
+        assert adapter._truncate_instruction("短指令") == "短指令"
+
+    def test_validate_within_limit(self, adapter):
+        assert adapter.validate_params({"instruction": "请用河南话表达。"})[0] is True
+        assert adapter.validate_params({"instruction": "你" * 50})[0] is True
+        assert adapter.validate_params({"instruction": "a" * 100})[0] is True
+        assert adapter.validate_params({"instruction": ""})[0] is True
+        assert adapter.validate_params({"instruction": None})[0] is True
+
+    def test_validate_over_limit_rejected(self, adapter):
+        ok, msg = adapter.validate_params({"instruction": "你" * 51})  # 102
+        assert ok is False
+        assert str(MAX_INSTRUCTION_CHARS) in msg
+
+        ok, msg = adapter.validate_params({"instruction": "a" * 101})
+        assert ok is False
+        assert str(MAX_INSTRUCTION_CHARS) in msg
+
+    def test_validate_weighted_mix_boundary(self, adapter):
+        # 49 汉字 = 98，加 2 个 ASCII 恰好 100；加 3 个即 101 超限
+        assert adapter.validate_params({"instruction": "你" * 49 + "ab"})[0] is True
+        assert adapter.validate_params({"instruction": "你" * 49 + "abc"})[0] is False
+        # 全角标点按 1 计：50 汉字 + 「，」= 101 超限；50 汉字 + 半角「,」同样 101
+        assert adapter.validate_params({"instruction": "你" * 50 + "，"})[0] is False
+        assert adapter.validate_params({"instruction": "你" * 50 + "a"})[0] is False
+        # 假名按 1 计：50 汉字 + 2 假名 = 102 超限；49 汉字 + 2 假名 = 100 合法
+        assert adapter.validate_params({"instruction": "你" * 49 + "かな"})[0] is True
+        assert adapter.validate_params({"instruction": "你" * 50 + "かな"})[0] is False
+
+    def test_validate_non_string_rejected(self, adapter):
+        assert adapter.validate_params({"instruction": 123})[0] is False
+        assert adapter.validate_params({"instruction": ["温柔"]})[0] is False
+
+    def test_sanitize_truncates_over_limit(self, adapter):
+        out = adapter.sanitize_params({"text": "hi", "instruction": "你" * 60})
+        assert out["instruction"] == "你" * 50
+        assert adapter._count_text_chars(out["instruction"]) == MAX_INSTRUCTION_CHARS
+
+    def test_sanitize_truncation_never_exceeds_budget(self, adapter):
+        out = adapter.sanitize_params({"text": "hi", "instruction": "abc" + "你" * 60})
+        assert out["instruction"] == "abc" + "你" * 48
+        assert adapter._count_text_chars(out["instruction"]) == 99
+
+    def test_sanitize_strips_and_keeps_within_limit(self, adapter):
+        out = adapter.sanitize_params({"text": "hi", "instruction": " 温柔 "})
+        assert out["instruction"] == "温柔"
+
+    def test_sanitize_non_string_dropped(self, adapter):
+        out = adapter.sanitize_params({"text": "hi", "instruction": 123})
+        assert out["instruction"] == ""
+
+    async def test_tool_handler_returns_error_over_limit(self, adapter):
+        result = await adapter._handle_enhance_tool(text="hi", instruction="你" * 51)
+        assert result.isError is True
+        err_text = result.content[0].text
+        assert str(MAX_INSTRUCTION_CHARS) in err_text
+
+    async def test_tool_handler_accepts_within_limit(self, adapter):
+        result = await adapter._handle_enhance_tool(text="hi", instruction="你" * 50)
+        assert result.isError is False
 
 
 class FakeResponse:
@@ -610,6 +712,82 @@ class TestCallApiMarkdownFilter:
 
         payload = fake_client.post.call_args.kwargs["json"]
         assert "enable_markdown_filter" not in payload["input"]
+
+
+class TestCallApiInstructionClamp:
+    """合成请求 payload 中 instruction 不得超出百炼 100 字符（加权）上限。"""
+
+    @pytest.fixture
+    def qwen_adapter(self):
+        return BailianQwenAudio3_0TTSAdapter(
+            {"__template_key": "bailian_qwen_audio_3_0_tts"}
+        )
+
+    @pytest.fixture
+    def config(self):
+        return {
+            "api_key": "sk-test",
+            "workspace_id": "workspace-test",
+            "voice": "longanhuan_v3.6",
+            "model": "flash",
+            "format": "wav",
+            "sample_rate": 24000,
+            "_data_dir": "/tmp/tts-enhancer-test",
+        }
+
+    @staticmethod
+    def _install_client(monkeypatch):
+        fake_client = MagicMock()
+        fake_client.__aenter__ = AsyncMock(return_value=fake_client)
+        fake_client.__aexit__ = AsyncMock(return_value=False)
+        fake_client.post = AsyncMock(
+            return_value=FakeResponse(
+                {"output": {"audio": {"url": "https://example.test/audio.wav"}}}
+            )
+        )
+        fake_client.get = AsyncMock(
+            return_value=FakeResponse({}, content=b"fake-audio")
+        )
+        monkeypatch.setattr(httpx, "AsyncClient", lambda *a, **k: fake_client)
+        monkeypatch.setattr(
+            bailian_module, "save_audio_bytes", lambda *a, **k: "/tmp/out.wav"
+        )
+        return fake_client
+
+    async def test_over_limit_clamped_in_payload(
+        self, qwen_adapter, config, monkeypatch
+    ):
+        fake_client = self._install_client(monkeypatch)
+        await qwen_adapter.call_api(
+            text="普通文本",
+            raw_params={"text": "普通文本", "instruction": "你" * 60},
+            config=config,
+        )
+
+        payload = fake_client.post.call_args.kwargs["json"]
+        assert payload["input"]["instruction"] == "你" * 50
+
+    async def test_within_limit_untouched(self, qwen_adapter, config, monkeypatch):
+        fake_client = self._install_client(monkeypatch)
+        await qwen_adapter.call_api(
+            text="普通文本",
+            raw_params={"text": "普通文本", "instruction": "请用河南话表达。"},
+            config=config,
+        )
+
+        payload = fake_client.post.call_args.kwargs["json"]
+        assert payload["input"]["instruction"] == "请用河南话表达。"
+
+    async def test_non_string_omitted(self, qwen_adapter, config, monkeypatch):
+        fake_client = self._install_client(monkeypatch)
+        await qwen_adapter.call_api(
+            text="普通文本",
+            raw_params={"text": "普通文本", "instruction": 123},
+            config=config,
+        )
+
+        payload = fake_client.post.call_args.kwargs["json"]
+        assert "instruction" not in payload["input"]
 
 
 class TestBailianConfSchema:

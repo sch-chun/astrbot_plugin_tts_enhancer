@@ -198,7 +198,7 @@ See Section 5.
 **Common utilities (implemented in the base class, ready to use):**
 
 - Type-safe conversion: `_as_float(value)`, `_as_int(value)` (tolerant of numbers returned as strings by the LLM, excluding `bool`).
-- Validation: `validate_voice_id(...)` (length 8–256, first character, character set, and last-character constraints), `_count_text_chars(text)` (CJK/full-width/emoji count as 2), `validate_text_length(...)` (based on the above counting).
+- Validation: `validate_voice_id(...)` (length 8–256, first character, character set, and last-character constraints), `_count_text_chars(text)` (default East Asian width rule: CJK/full-width/emoji count as 2; subclasses may override), `validate_text_length(...)` (based on the above counting).
 - Param handling: `validate_params(params) -> (bool, str)`, `sanitize_params(params) -> dict` (override in subclasses to implement concrete range/enum validation).
 
 **Docs and metadata:**
@@ -224,6 +224,7 @@ The shared base for Bailian-family adapters (`providers/_bailian_speech_synthesi
 - Driven by `MODEL_NAME` (e.g. `qwen-audio-3.0-tts`, `cosyvoice-v3.5`) and `VALID_LANGS`; subclasses only declare these two plus a few differences to wire in.
 - Implements `get_tool_schema()` (`tts_enhance`: text/instruction/volume/rate/pitch/language_hints), `get_subagent_system_prompt()`, `call_api()`, `validate_params/sanitize_params`, `create_voice` (clone/design branches), `list_voice`, and `delete_voice`.
 - `_extract_model_from_voice_id()`: parses `flash/plus` from a cloned voice ID to solve automatic model-version matching.
+- `instruction` length control: overrides the base `_count_text_chars()` to match Bailian's counting rule (Han characters count as 2; punctuation, letters, digits, kana, Hangul, etc. count as 1); instructions over 100 characters are rejected by `validate_params` so the SubAgent retries, and are clamped at the weighted boundary in `sanitize_params` / `call_api` as a fallback (`MAX_INSTRUCTION_CHARS = 100`).
 - Masks `api_key` in `entry` at initialization to avoid writing it into debug logs, and checks for conflicts between `model` and the value parsed from the voice ID.
 
 Concrete Bailian adapters (e.g. `bailian_qwen_audio_3_0_tts.py`) are often just a few lines, declaring only differences such as `MODEL_NAME`.
