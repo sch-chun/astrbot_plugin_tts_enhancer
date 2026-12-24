@@ -145,7 +145,7 @@ class ExampleTtsAdapter(TTSProviderAdapter):
 
 - **範囲 / 列挙検証**：`validate_params(params) -> (bool, str)` をオーバーライド。`(False, msg)` を返すと SubAgent が `role:"tool"` の構造化ツール結果（エラーテキストを含む）を LLM へ再注入してリトライし、最終失敗時に `sanitize_params` による清洗フォールバックへ移行。
 - **清洗**：`sanitize_params(params) -> dict` をオーバーライドし、不正値を破棄して合法値を保持（例：LLM が文字列で返した数値を `_as_float`/`_as_int` で数値に正規化し、`bool` を除外）。
-- **汎用検証**：基底クラスの `validate_voice_id()`、`validate_text_length()` をそのまま利用（漢字 = 2 文字、フロントエンドの `useTextValidator` と整合）。重複実装を避ける。
+- **汎用検証**：基底クラスの `validate_voice_id()`、`validate_text_length()` をそのまま利用（漢字 = 2 文字、フロントエンドの `useTextValidator` と整合）。重複実装を避ける。ベンダーごとに計数口径が異なる場合は `_count_text_chars()` をオーバーライドする（例：Bailian は漢字 2・その他 1）。独立したカウント関数を別途作らない。
 - **型安全**：引数の解析は必ず `_as_float` / `_as_int` を経由。「文字列の数値を拒否」かつ「bool を見逃す」を回避。
 
 ### 4.5 音声の落盤規約

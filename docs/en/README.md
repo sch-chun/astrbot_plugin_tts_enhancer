@@ -112,6 +112,8 @@ Per provider:
 
 > StepFun's cloned voices are **read-only preview** (clone in the official playground and they appear automatically); voice design is done at the official studio — the plugin performs no write operations.
 
+> For Bailian TTS providers (Qwen Audio 3.0 / 3.1, CosyVoice v3.5), `instruction` is capped at **100 characters**: Han characters (Simplified, Traditional, Japanese Kanji, Korean Hanja) count as 2, while punctuation, letters, digits, kana, Hangul, etc. count as 1. Over-limit instructions from the SubAgent are rejected by validation and must be shortened; fallback paths clamp them at the weighted boundary before sending, so nothing over the limit reaches the server.
+
 > Seed TTS 3.0 reuses an existing account slot when an existing voice ID is supplied. A custom voice ID is a postpaid slot whose fee is charged on the first formal synthesis. The plugin supports manual cloning and single-voice status queries, while voice design opens the official console. Purchased Mega voice-slot listing is not integrated because it uses different OpenAPI authentication.
 
 > Xiaomi MiMo V2.5 clone samples (under 10MB Base64-encoded) are **trimmed automatically** with a notice when over the limit, rather than rejected; they share the same cache mechanism as Bailian audio generation.

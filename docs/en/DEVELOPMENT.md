@@ -138,7 +138,7 @@ By default these `raise NotImplementedError`, which the `main.py` routes catch a
 
 - **Range/enum validation**: override `validate_params(params) -> (bool, str)`. When it returns `(False, msg)`, the SubAgent feeds a structured `role:"tool"` tool result (including the error text) back to the LLM for a retry; a final failure falls back to `sanitize_params` cleanup.
 - **Sanitization**: override `sanitize_params(params) -> dict` to discard invalid values and keep valid ones (e.g. normalize numbers returned as strings by the LLM to numeric values via `_as_float`/`_as_int`, excluding `bool`).
-- **Common validation**: use the base class `validate_voice_id()` and `validate_text_length()` directly (Chinese character = 2 units, aligned with the frontend `useTextValidator`) to avoid reimplementation.
+- **Common validation**: use the base class `validate_voice_id()` and `validate_text_length()` directly (Chinese character = 2 units, aligned with the frontend `useTextValidator`) to avoid reimplementation. When a vendor counts differently, override `_count_text_chars()` (e.g. Bailian counts Han as 2 and everything else as 1) instead of writing a separate counter.
 - **Type safety**: always parse params through `_as_float` / `_as_int`, avoiding both "rejecting string numbers" and "missing bool".
 
 ### 4.5 Audio Persistence Convention

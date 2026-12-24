@@ -199,7 +199,7 @@ flowchart TD
 **汎用ツール（基底クラスが実装済みで、そのまま利用可能）：**
 
 - 型安全変換：`_as_float(value)`、`_as_int(value)`（LLM が文字列で返す数値にも対応、`bool` は除外）。
-- 検証：`validate_voice_id(...)`（長さ 8〜256、先頭文字、文字セット、末尾の制約）、`_count_text_chars(text)`（CJK / 全角 / emoji を 2 としてカウント）、`validate_text_length(...)`（上記のカウントに基づく）。
+- 検証：`validate_voice_id(...)`（長さ 8〜256、先頭文字、文字セット、末尾の制約）、`_count_text_chars(text)`（デフォルトは東アジア幅の口径で CJK / 全角 / emoji を 2 とカウント、サブクラスでオーバーライド可能）、`validate_text_length(...)`（上記のカウントに基づく）。
 - パラメータ処理：`validate_params(params) -> (bool, str)`、`sanitize_params(params) -> dict`（サブクラスでオーバーライドして具体的な範囲 / 列挙検証を実装）。
 
 **ドキュメントとメタデータ：**
@@ -225,6 +225,7 @@ Bailian 系アダプターが共有する基底（`providers/_bailian_speech_syn
 - `MODEL_NAME`（例：`qwen-audio-3.0-tts`、`cosyvoice-v3.5`）と `VALID_LANGS` によって駆動され、サブクラスはこの 2 つとわずかな差異を宣言するだけで接続できます。
 - `get_tool_schema()`（`tts_enhance`：text/instruction/volume/rate/pitch/language_hints）、`get_subagent_system_prompt()`、`call_api()`、`validate_params/sanitize_params`、`create_voice`（クローン / デザイン分岐）、`list_voice`、`delete_voice` を実装。
 - `_extract_model_from_voice_id()`：クローン音色 ID から `flash/plus` を解析し、モデルのバージョン自動一致を実現。
+- `instruction` の長さ制御：Bailian の計数規則（漢字は 2 文字、句読点・英数字・仮名・ハングルなどは 1 文字）に合わせて基底の `_count_text_chars()` をオーバーライド。`instruction` が 100 文字を超える場合は `validate_params` で拒否して SubAgent に再試行させ、`sanitize_params` / `call_api` では加重境界でフォールバック的に切り詰めます（`MAX_INSTRUCTION_CHARS = 100`）。
 - 初期化時に `entry` 内の `api_key` をマスキングして debug ログへの書き込みを防ぎ、`model` と音色 ID から解析した値が矛盾していないかをチェック。
 
 具体的な Bailian アダプター（例 `bailian_qwen_audio_3_0_tts.py`）は数行程度で、`MODEL_NAME` などの差異のみを宣言します。

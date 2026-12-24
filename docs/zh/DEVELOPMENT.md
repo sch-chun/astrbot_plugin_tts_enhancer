@@ -139,7 +139,7 @@ class ExampleTtsAdapter(TTSProviderAdapter):
 
 - **范围/枚举校验**：覆盖 `validate_params(params) -> (bool, str)`。返回 `(False, msg)` 时 SubAgent 以 `role:"tool"` 结构化工具结果（含错误文本）回灌给 LLM 重试，末次失败转 `sanitize_params` 清洗兜底。
 - **清洗**：覆盖 `sanitize_params(params) -> dict`，丢弃非法值、保留合法值（如把 LLM 以字符串返回的数字用 `_as_float`/`_as_int` 归一到数值，排除 `bool`）。
-- **通用校验**：直接用基类的 `validate_voice_id()`、`validate_text_length()`（汉字=2 字符，与前端 `useTextValidator` 对齐），避免重复实现。
+- **通用校验**：直接用基类的 `validate_voice_id()`、`validate_text_length()`（汉字=2 字符，与前端 `useTextValidator` 对齐），避免重复实现。厂商计数口径不同时覆写 `_count_text_chars()`（如百炼按汉字 2、其他 1），不要另写独立计数函数。
 - **类型安全**：参数解析一律走 `_as_float` / `_as_int`，避免"拒字符串数字"且"漏掉 bool"。
 
 ### 4.5 音频落盘约定
