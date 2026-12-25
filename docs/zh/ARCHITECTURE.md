@@ -277,7 +277,7 @@ Seed TTS 3.0 使用独立的 `X-Api-Key` 鉴权与 `POST /api/v3/text-to-speech/
 增强流程的稳健性设计：
 
 - **结构化产出**：通过 `tts_enhance` Function Calling 让模型输出参数对象（通用字段如 `text` / `instruction` / `volume` / `rate` / `pitch` / `language_hints`，供应商字段如 Seed 的 `instructions` / `language_code`），而非自由文本。
-- **两段式校验**：先 `validate_params`（范围/枚举）→ 末次失败 `sanitize_params`（丢弃非法值，保留合法值）。
+- **两段式校验**：先用原始入参 `validate_params`（范围/枚举及按档位/字段的专属报错），再拒绝非 `None` 的未声明字段（返回错误并列出可用字段，经 `role:"tool"` 回灌重试）→ 末次失败 `sanitize_params`（丢弃非法值，保留合法值；未声明字段不会进入清洗）。
 - **上下文感知**：将最近对话、`persona` 提示注入 SubAgent，使情感/语速/语种判断贴合语境。
 - **降级链**：工具调用失败 → 文本解析降级 → 返回 `None` → 主流程切换供应商或纯文本。
 - **无文档即纯文本**：保证"缺少说明书的供应商"不会白跑一次 LLM。

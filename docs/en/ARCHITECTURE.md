@@ -284,7 +284,7 @@ Robustness design of the enhancement flow:
     "language_code": "auto"
   }
   ```
-- **Two-stage validation**: first `validate_params` (range/enum) → on final failure `sanitize_params` (discard invalid values, keep valid ones).
+- **Two-stage validation**: first run `validate_params` on the raw arguments (range/enum and tier/field-specific errors), then reject non-`None` undeclared fields (returning an error that lists available fields, fed back for retry via `role:"tool"`) → on final failure `sanitize_params` (discard invalid values, keep valid ones; undeclared fields never reach sanitization).
 - **Context awareness**: inject the recent conversation and `persona` prompt into the SubAgent so that emotion / speed / language decisions fit the context.
 - **Degradation chain**: tool call failure → text-parsing fallback → return `None` → the main flow switches provider or falls back to plain text.
 - **No docs means plain text**: ensures a provider "missing capability docs" does not waste an LLM call.

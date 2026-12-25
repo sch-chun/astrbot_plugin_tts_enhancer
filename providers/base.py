@@ -119,33 +119,49 @@ class TTSProviderAdapter(ABC):
         TTSSubAgent 据此驱动重试。
 
         契约在运行时生效：只接受主字段（``TOOL_PROMPT_FIELD``）与该适配器当前
-        声明的额外字段（``tool_extra_fields()``），其余入参一律丢弃 —— 既不会
-        进入 ``sanitize_params``，也不参与校验（避免未声明字段因非法值把整轮
-        工具调用判为失败）。SubAgent 可能记忆到不同供应商的字段名，这一步保证
-        它们不会漏到适配器内部。
+        声明的额外字段（``tool_extra_fields()``）。先以原始入参调用
+        ``validate_params``，让适配器能给出按档位/字段的专属报错；随后拒绝值为
+        非 ``None`` 的未声明字段，返回 ``isError=True`` 并列出不支持的字段与
+        可用字段，由 TTSSubAgent 回灌重试。未声明字段（含值为 ``None`` 的）
+        始终不会进入 ``sanitize_params``。
         """
         allowed = {self.TOOL_PROMPT_FIELD, *self.tool_extra_fields()}
-        dropped = sorted(key for key in kwargs if key not in allowed)
-        if dropped:
-            logger.warning(
-                f"[{self.template_key}] 丢弃未声明的 tts_enhance 参数: {dropped}"
-            )
-        filtered = {key: value for key, value in kwargs.items() if key in allowed}
-
-        is_valid, err = self.validate_params(filtered)
+        is_valid, err = self.validate_params(kwargs)
         if is_valid:
-            payload = json.dumps(self.sanitize_params(filtered), ensure_ascii=False)
-            return CallToolResult(
-                isError=False, content=[TextContent(type="text", text=payload)]
+            unsupported = sorted(
+                key
+                for key, value in kwargs.items()
+                if key not in allowed and value is not None
             )
-        return CallToolResult(
-            isError=True,
-            content=[
-                TextContent(
-                    type="text",
-                    text=f"参数格式错误：{err}。请修正后重新调用 tts_enhance 工具。",
+            if unsupported:
+                logger.warning(
+                    f"[{self.template_key}] 拒绝未声明的 tts_enhance 参数: {unsupported}"
                 )
-            ],
+                available = [
+                    self.TOOL_PROMPT_FIELD,
+                    *sorted(allowed - {self.TOOL_PROMPT_FIELD}),
+                ]
+                is_valid, err = (
+                    False,
+                    f"不支持的参数：{'、'.join(unsupported)}；"
+                    f"可用字段：{'、'.join(available)}",
+                )
+
+        if not is_valid:
+            return CallToolResult(
+                isError=True,
+                content=[
+                    TextContent(
+                        type="text",
+                        text=f"参数格式错误：{err}。请修正后重新调用 tts_enhance 工具。",
+                    )
+                ],
+            )
+
+        filtered = {key: value for key, value in kwargs.items() if key in allowed}
+        payload = json.dumps(self.sanitize_params(filtered), ensure_ascii=False)
+        return CallToolResult(
+            isError=False, content=[TextContent(type="text", text=payload)]
         )
 
     def build_enhance_tool(self, description: str, parameters: dict) -> FunctionTool:

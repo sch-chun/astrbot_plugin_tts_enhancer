@@ -133,7 +133,7 @@ class TestAllProvidersSmoke:
 
 
 class TestRuntimeToolContract:
-    """契约真正落到运行时：未声明的工具参数必须被丢弃（P2-8）。"""
+    """契约真正落到运行时：未声明的工具参数返回错误并回灌重试（P2-8）。"""
 
     @pytest.fixture(params=ALL_KEYS)
     def entry_and_adapter(self, request):
@@ -145,27 +145,40 @@ class TestRuntimeToolContract:
         }
         return key, _adapters()[key](entry)
 
-    async def test_undeclared_params_are_dropped(self, entry_and_adapter):
-        """tts_enhance 传入未声明字段时，该字段不得出现在返回参数里。"""
+    async def test_undeclared_params_return_error(self, entry_and_adapter):
+        """tts_enhance 传入非 None 未声明字段时返回可重试错误并点名。"""
         key, adapter = entry_and_adapter
         prompt_field = adapter.TOOL_PROMPT_FIELD
         result = await adapter._handle_enhance_tool(
             **{prompt_field: "hi", "junk_field": 1, "another_junk": "x"}
         )
-        assert result.isError is False, f"{key} 合法参数不应报错"
+        assert result.isError is True, f"{key} 未声明参数字段应报错"
+        text = result.content[0].text
+        assert "不支持的参数：another_junk、junk_field" in text
+        assert "可用字段：" in text
+        assert prompt_field in text
+        assert "请修正后重新调用 tts_enhance 工具" in text
+
+    async def test_undeclared_none_params_are_ignored(self, entry_and_adapter):
+        """值为 None 的未声明字段（部分模型会补 null）直接忽略。"""
+        key, adapter = entry_and_adapter
+        prompt_field = adapter.TOOL_PROMPT_FIELD
+        result = await adapter._handle_enhance_tool(
+            **{prompt_field: "hi", "junk_field": None}
+        )
+        assert result.isError is False, f"{key} 未声明 None 字段不应报错"
         payload = json.loads(result.content[0].text)
         assert payload.get(prompt_field) == "hi"
         assert "junk_field" not in payload
-        assert "another_junk" not in payload
         allowed = {prompt_field, *adapter.tool_extra_fields()}
         assert set(payload) <= allowed, (
             f"{key} 运行时泄漏未声明字段: {sorted(set(payload) - allowed)}"
         )
 
-    async def test_undeclared_params_never_reach_validation(
+    async def test_undeclared_params_reach_validation(
         self, entry_and_adapter, monkeypatch
     ):
-        """未声明字段连校验都不应进入（否则非法值会把整轮工具调用判为失败）。"""
+        """先用原始入参校验，适配器可对未声明字段给出按档位/字段的专属报错。"""
         key, adapter = entry_and_adapter
         prompt_field = adapter.TOOL_PROMPT_FIELD
         seen: dict = {}
@@ -176,8 +189,12 @@ class TestRuntimeToolContract:
             return original(params)
 
         monkeypatch.setattr(adapter, "validate_params", spy)
-        await adapter._handle_enhance_tool(**{prompt_field: "hi", "junk_field": 1})
-        assert "junk_field" not in seen, f"{key} 未声明字段进入了校验流程"
+        result = await adapter._handle_enhance_tool(
+            **{prompt_field: "hi", "junk_field": 1}
+        )
+        assert result.isError is True
+        assert "junk_field" in seen, f"{key} 未声明字段未进入校验流程"
+        assert seen.get(prompt_field) == "hi"
 
     async def test_declared_params_are_kept(self, entry_and_adapter, monkeypatch):
         """已声明的额外字段必须原样保留（过滤不能误伤）。"""

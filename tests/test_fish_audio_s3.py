@@ -138,13 +138,51 @@ def test_tool_extra_fields_follows_tier():
     )
 
 
-async def test_tool_handler_drops_prosody_fields_on_free_tier():
+async def test_tool_handler_free_tier_rejects_prosody_with_field_names():
     adapter = _make_adapter()
+    result = await adapter._handle_enhance_tool(text="hi", speed=1.2)
+    assert result.isError is True
+    assert result.content[0].text == (
+        "参数格式错误：免费模型（s3-pro-free）不支持 speed 参数。"
+        "请修正后重新调用 tts_enhance 工具。"
+    )
+
+    result = await adapter._handle_enhance_tool(text="hi", volume=-3)
+    assert result.isError is True
+    assert "免费模型（s3-pro-free）不支持 volume 参数" in result.content[0].text
+
+    result = await adapter._handle_enhance_tool(text="hi", speed=1.2, volume=-3)
+    assert result.isError is True
+    assert "免费模型（s3-pro-free）不支持 speed、volume 参数" in result.content[0].text
+
+
+async def test_tool_handler_free_tier_ignores_none_prosody():
+    adapter = _make_adapter()
+    result = await adapter._handle_enhance_tool(
+        text="hi", language="en", speed=None, volume=None
+    )
+    assert result.isError is False
+    assert json.loads(result.content[0].text) == {"text": "hi", "language": "en"}
+
+
+async def test_tool_handler_paid_tier_keeps_prosody_and_rejects_unknown():
+    adapter = _make_adapter(model="s3-pro")
     result = await adapter._handle_enhance_tool(
         text="hi", language="en", speed=1.2, volume=-3
     )
     assert result.isError is False
-    assert json.loads(result.content[0].text) == {"text": "hi", "language": "en"}
+    assert json.loads(result.content[0].text) == {
+        "text": "hi",
+        "language": "en",
+        "speed": 1.2,
+        "volume": -3,
+    }
+
+    result = await adapter._handle_enhance_tool(text="hi", junk=1)
+    assert result.isError is True
+    text = result.content[0].text
+    assert "不支持的参数：junk" in text
+    assert "可用字段：text、language、speed、volume" in text
 
 
 def test_validate_accepts_empty():
