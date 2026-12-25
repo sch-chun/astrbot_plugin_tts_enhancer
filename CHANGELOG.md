@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 - **百炼 TTS `instruction` 100 字符上限对齐**：Qwen Audio 3.0 / 3.1、CosyVoice v3.5 共享的 `BailianSpeechSynthesizerAdapter` 按官方口径（汉字含简繁、日文汉字、韩文汉字按 2 字符计，标点、字母、数字、假名、谚文等按 1 字符计）覆写基类 `_count_text_chars()`；`instruction` 超限或非字符串时 `validate_params` 直接拒绝并回灌 SubAgent 精简重试，`sanitize_params` / `call_api` 兜底按加权边界截断；工具 schema 与 6 份百炼能力文档同步写明限制。
 - **`voice_prompt` 计数口径与前端对齐**：覆写后的 `_count_text_chars()` 同时作用于基类 `validate_text_length()`，假名、谚文、全角标点不再按 2 计，与前端 `useTextValidator.countChars`（汉字按 2 字符计算）一致。
 - **Fish Audio S3 免费档隐藏 `speed`/`volume`**：官方文档明确免费开发者模型（`s3-pro-free`）只支持默认 speed/volume 并拒绝自定义值。`FishAudioAdapter` 新增 `FREE_MODELS` / `is_free_tier()`（按实际生效模型判定，未知模型回退 `s3-pro-free` 同样命中），`tool_extra_fields()`、S3 的 tool schema 与系统提示按档位分支：免费档的 schema/提示/说明书完全不出现 `speed`/`volume`（说明书用 `tier:paid`/`tier:free` 标记块渲染，免费档标题带 Free），付费档不出现免费档限制；`validate_params` 对免费档点名具体字段并报「免费模型不支持」，`sanitize_params` / `call_api` 兜底忽略。配置页 `model` hint（四语 i18n）与四语 README 向用户说明免费档不支持调节语速/音量、需要请选择 `s3-pro`。
+- **百炼 MiniMax Speech 2.8 参数校验兼容字符串数字**：`validate_params` 对 `speed`/`vol`/`pitch` 改用 `_as_float()`（排除 `bool` 与 `None`），`sanitize_params` 同步将合法数值归一为 `float`，避免 LLM 返回字符串数字时在末轮兜底路径触发 `TypeError` 或把字符串传入 API。
 
 ### Changed
 
