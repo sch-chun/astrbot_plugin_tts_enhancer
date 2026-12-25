@@ -585,7 +585,7 @@
           },
           "model": {
             "description": "Модель",
-            "hint": "s3-pro-free — бесплатный уровень (fair-use, без гарантий TTFA/DPA/ZDR); для продакшена рекомендуется s3-pro"
+            "hint": "s3-pro-free — бесплатный уровень (fair-use, без гарантий TTFA/DPA/ZDR); регулировка скорости и громкости не поддерживается — выберите s3-pro, если она нужна"
           },
           "reference_id": {
             "description": "ID голоса",

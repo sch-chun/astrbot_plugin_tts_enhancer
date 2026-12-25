@@ -34,23 +34,51 @@ def test_discovery():
     assert ProviderFactory._adapters[KEY].__name__ == "FishAudioS3Adapter"
 
 
-def test_docs_loaded():
+def test_docs_loaded_free_tier():
+    """默认 S3 是 s3-pro-free 免费档：说明书标题带 Free，正文不含 speed/volume。"""
     adapter = _make_adapter()
-    assert adapter.docs_content.strip(), "缺少能力文档 docs/fish_audio_s3.md"
-    assert "<whisper>" in adapter.docs_content
-    assert "[laughing]" in adapter.docs_content
-    assert "68" in adapter.docs_content
-    assert "Tier 1" in adapter.docs_content
-    assert "Markdown" in adapter.docs_content
+    docs = adapter.docs_content
+    assert docs.strip(), "缺少能力文档 docs/fish_audio_s3.md"
+    assert docs.splitlines()[0] == "# Fish Audio S3 Free 能力说明"
+    assert "speed" not in docs.lower()
+    assert "volume" not in docs.lower()
+    assert "不支持" not in docs
+    assert "400" not in docs
+    assert "<!--" not in docs
+    assert "<whisper>" in docs
+    assert "[laughing]" in docs
+    assert "68" in docs
+    assert "Tier 1" in docs
+    assert "Markdown" in docs
 
 
-def test_tool_schema_contract():
+def test_docs_loaded_paid_tier():
+    """s3-pro 付费档：标题不带 Free，保留 speed/volume 两行，不出现免费档限制。"""
+    adapter = _make_adapter(model="s3-pro")
+    docs = adapter.docs_content
+    assert docs.splitlines()[0] == "# Fish Audio S3 能力说明"
+    assert "Free" not in docs
+    assert "| `speed` |" in docs
+    assert "| `volume` |" in docs
+    assert "免费" not in docs
+    assert "不支持" not in docs
+    assert "400" not in docs
+    assert "<!--" not in docs
+    assert "68" in docs
+
+
+def test_tool_schema_contract_free_tier():
     adapter = _make_adapter()
     tool = adapter.get_tool_schema()
     assert tool is not None
     assert tool.name == "tts_enhance"
-    assert "text" in tool.parameters["properties"]
+    props = tool.parameters["properties"]
+    assert set(props) == {"text", "language"}
     assert "text" in tool.parameters["required"]
+    assert "speed" not in tool.description.lower()
+    assert "volume" not in tool.description.lower()
+    assert "免费" not in tool.description
+    assert "不支持" not in tool.description
     for marker in (
         "<whisper>",
         "<emphasis>",
@@ -68,13 +96,55 @@ def test_tool_schema_contract():
     assert "-20~20" not in tool.description
 
 
-def test_system_prompt_nonempty():
+def test_tool_schema_contract_paid_tier():
+    adapter = _make_adapter(model="s3-pro")
+    tool = adapter.get_tool_schema()
+    props = tool.parameters["properties"]
+    assert set(props) == {"text", "speed", "volume", "language"}
+    assert "语速、音量与语言用对应字段控制。" in tool.description
+    assert "免费" not in tool.description
+    assert "不支持" not in tool.description
+    assert "400" not in tool.description
+
+
+def test_system_prompt_free_tier():
     adapter = _make_adapter()
     prompt = adapter.get_subagent_system_prompt()
     assert prompt.strip()
+    assert "speed" not in prompt.lower()
+    assert "volume" not in prompt.lower()
+    assert "免费" not in prompt
+    assert "不支持" not in prompt
+    assert "400" not in prompt
     assert "<|" not in prompt
     assert "ja" in prompt
     assert "相对路径" in prompt
+
+
+def test_system_prompt_paid_tier():
+    adapter = _make_adapter(model="s3-pro")
+    prompt = adapter.get_subagent_system_prompt()
+    assert "speed 可选" in prompt
+    assert "volume 可选" in prompt
+    assert "免费" not in prompt
+    assert "不支持" not in prompt
+    assert "400" not in prompt
+
+
+def test_tool_extra_fields_follows_tier():
+    assert _make_adapter().tool_extra_fields() == frozenset({"language"})
+    assert _make_adapter(model="s3-pro").tool_extra_fields() == frozenset(
+        {"language", "speed", "volume"}
+    )
+
+
+async def test_tool_handler_drops_prosody_fields_on_free_tier():
+    adapter = _make_adapter()
+    result = await adapter._handle_enhance_tool(
+        text="hi", language="en", speed=1.2, volume=-3
+    )
+    assert result.isError is False
+    assert json.loads(result.content[0].text) == {"text": "hi", "language": "en"}
 
 
 def test_validate_accepts_empty():
@@ -82,14 +152,32 @@ def test_validate_accepts_empty():
     assert adapter.validate_params({}) == (True, "")
 
 
-def test_validate_rejects_bad_speed():
-    adapter = _make_adapter()
+def test_validate_rejects_bad_speed_paid_tier():
+    adapter = _make_adapter(model="s3-pro")
     assert adapter.validate_params({"speed": 5}) == (False, "speed 必须在 0.5~2.0 之间")
     assert adapter.validate_params({"speed": "1.2"}) == (True, "")
     assert adapter.validate_params({"speed": True}) == (
         False,
         "speed 必须在 0.5~2.0 之间",
     )
+
+
+def test_validate_free_tier_rejects_prosody_with_field_names():
+    adapter = _make_adapter()
+    assert adapter.validate_params({"speed": 1.2}) == (
+        False,
+        "免费模型（s3-pro-free）不支持 speed 参数",
+    )
+    assert adapter.validate_params({"volume": -3}) == (
+        False,
+        "免费模型（s3-pro-free）不支持 volume 参数",
+    )
+    assert adapter.validate_params({"speed": 1.2, "volume": -3}) == (
+        False,
+        "免费模型（s3-pro-free）不支持 speed、volume 参数",
+    )
+    assert adapter.validate_params({"speed": None, "volume": None}) == (True, "")
+    assert adapter.validate_params({"language": "zh-CN"}) == (True, "")
 
 
 def test_validate_rejects_bad_language():
@@ -115,8 +203,16 @@ def test_sanitize_drops_bad_language():
         }
 
 
-def test_sanitize_only_allowed_keys():
+def test_sanitize_only_allowed_keys_free_tier():
     adapter = _make_adapter()
+    out = adapter.sanitize_params(
+        {"text": "hi", "speed": 1.2, "volume": -3, "language": "en", "junk": 9}
+    )
+    assert out == {"text": "hi", "language": "en"}
+
+
+def test_sanitize_only_allowed_keys_paid_tier():
+    adapter = _make_adapter(model="s3-pro")
     out = adapter.sanitize_params(
         {"text": "hi", "speed": 1.2, "volume": -3, "language": "en", "junk": 9}
     )
@@ -131,6 +227,11 @@ def test_config_template():
 
     assert items["model"]["default"] == "s3-pro-free"
     assert items["model"]["options"] == ["s3-pro", "s3-pro-free"]
+    hint = items["model"]["hint"]
+    assert "s3-pro-free" in hint
+    assert "不支持调节语速/音量" in hint
+    assert "s3-pro" in hint
+    assert "400" not in hint
     assert items["latency"]["default"] == "balanced"
     assert items["latency"]["options"] == ["balanced", "normal"]
     for absent in (
@@ -158,6 +259,10 @@ def test_i18n_template_key_parity():
         )
         template = data["config"]["providers"]["templates"][KEY]
         assert set(template) - {"name", "hint"} == expected, lang
+        hint = template["model"]["hint"]
+        assert "s3-pro-free" in hint, lang
+        assert "400" not in hint, lang
+        assert "s3-pro" in hint, lang
 
 
 # ---------- 纯逻辑 ----------
@@ -176,6 +281,11 @@ def test_http_kwargs_injects_proxy():
 def test_model_and_latency_resolution():
     adapter = _make_adapter(model="bogus")
     assert adapter._resolve_model(adapter.entry) == "s3-pro-free"
+    # 未知模型回退默认 s3-pro-free，档位判定与实际下发模型保持一致
+    assert adapter.is_free_tier() is True
+    assert _make_adapter().is_free_tier() is True
+    assert _make_adapter(model=" s3-pro-free ").is_free_tier() is True
+    assert _make_adapter(model="s3-pro").is_free_tier() is False
 
     adapter = _make_adapter()
     assert adapter._resolve_latency({"latency": "bogus"}) == "balanced"
@@ -243,7 +353,9 @@ async def test_call_api_saves_audio(tmp_path, monkeypatch):
         lambda *a, **k: fake,
     )
     path = await adapter.call_api(
-        text="你好", raw_params={"text": "你好", "speed": 1.2}, config=entry
+        text="你好",
+        raw_params={"text": "你好", "speed": 1.2, "volume": -3},
+        config=entry,
     )
     assert path and path.endswith(".mp3")
     assert os.path.exists(path)
@@ -256,7 +368,9 @@ async def test_call_api_saves_audio(tmp_path, monkeypatch):
     assert payload["text"] == "你好"
     assert payload["format"] == "mp3"
     assert payload["latency"] == "balanced"
-    assert payload["prosody"]["speed"] == 1.2
+    # 免费档忽略 speed/volume，不写入 prosody
+    assert "speed" not in payload["prosody"]
+    assert "volume" not in payload["prosody"]
     assert payload["prosody"]["normalize_loudness"] is True
     assert payload["reference_id"] == "voice-abc"
     assert payload["mp3_bitrate"] == 128
@@ -283,10 +397,17 @@ async def test_call_api_paid_model_and_balanced_latency(tmp_path, monkeypatch):
         "astrbot_plugin_tts_enhancer.providers._fish_audio.httpx.AsyncClient",
         lambda *a, **k: fake,
     )
-    path = await adapter.call_api(text="hi", raw_params={}, config=entry)
+    path = await adapter.call_api(
+        text="hi",
+        raw_params={"text": "hi", "speed": 1.2, "volume": -3},
+        config=entry,
+    )
     assert path
     assert fake.last_kwargs["headers"]["model"] == "s3-pro"
-    assert fake.last_kwargs["json"]["latency"] == "balanced"
+    payload = fake.last_kwargs["json"]
+    assert payload["latency"] == "balanced"
+    assert payload["prosody"]["speed"] == 1.2
+    assert payload["prosody"]["volume"] == -3
 
 
 @pytest.mark.asyncio

@@ -238,6 +238,7 @@ Fish Audio 系アダプターが共有する基底（`providers/_fish_audio.py`�
 - パラメータ検証 / 清洗、プロキシ、テキストと言語フィールド、`prosody` の話速 / 音量、音声形式とビットレート / サンプリングレート、発音辞書参照、エラー処理、音声の落盤を統一。サンプリング / チャンク引数は S2 / Drama 3 のみ送信し、S3 はサービス側に任せます。
 - `_resolve_model()`：サブクラスで空でない `MODEL_NAME` を設定した場合はその固定モデルを直接返します。S2 は設定から `s2.1-pro` または `s2-pro` を選択します（`s2.1-pro-free` は廃止済みで、`RETIRED_MODELS` に一致すると明示的に失敗します）。
 - `_resolve_reference_id()`：プレビューの `voice_id` を優先し、それ以外は設定の単一 `reference_id` を使用します。
+- モデル枠に応じた動的フィールド・説明書：`_effective_model()` / `is_free_tier()` が実際に有効なモデルから無料枠を判定（現在は `s3-pro-free` のみ、S3 の既定値）。無料枠では `tool_extra_fields()`、`get_tool_schema()`、システムプロンプト、能力説明書から `speed`/`volume` を出さず、`validate_params` / `sanitize_params` / `call_api` が予備的に拒否・無視します。説明書は `<!-- tier:paid -->` / `<!-- tier:free -->` ブロックを `_load_docs()` が `render_tier_blocks()` で枠別にレンダリングします。
 - `FishAudioS2Adapter` は S2 のツールスキーマと能力説明書を保持します。`FishAudioS3Adapter` は `s3-pro` / `s3-pro-free` を使用し、既定の `balanced` レイテンシ、サンプリング / チャンク引数の省略を備えます。`FishAudioDrama3Adapter` は `MODEL_NAME = "drama-3"` を固定し、S2 系専用の `normalize_loudness` を無効化して、独立した演技指示のツールスキーマと能力説明書を提供します。
 
 ### 5.5 Volcengine Seed TTS 3.0 アダプター

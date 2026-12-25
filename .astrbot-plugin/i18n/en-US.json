@@ -585,7 +585,7 @@
           },
           "model": {
             "description": "Model",
-            "hint": "s3-pro-free is free under fair-use limits without TTFA/DPA/ZDR guarantees; s3-pro is recommended for production"
+            "hint": "s3-pro-free is free under fair-use limits without TTFA/DPA/ZDR guarantees; speed/volume adjustment is not supported — choose s3-pro if you need it"
           },
           "reference_id": {
             "description": "Voice ID",

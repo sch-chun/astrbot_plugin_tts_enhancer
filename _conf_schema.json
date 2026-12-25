@@ -1371,7 +1371,7 @@
               "s3-pro",
               "s3-pro-free"
             ],
-            "hint": "s3-pro-free 免费但有 fair-use 限制、无 TTFA/DPA/ZDR 保障；生产建议 s3-pro"
+            "hint": "s3-pro-free 免费但有 fair-use 限制、无 TTFA/DPA/ZDR 保障；不支持调节语速/音量，需要调整请选择 s3-pro"
           },
           "reference_id": {
             "description": "音色 ID",
