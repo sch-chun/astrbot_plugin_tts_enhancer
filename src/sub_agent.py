@@ -309,7 +309,21 @@ class TTSSubAgent:
                     if attempt == max_attempts - 1:
                         # 末轮仍非法：若有 adapter 则尽力清洗返回，否则放弃
                         if adapter is not None:
-                            return adapter.sanitize_params(tts_args)
+                            sanitized = adapter.sanitize_params(tts_args)
+                            dropped = (
+                                sorted(key for key in tts_args if key not in sanitized)
+                                if isinstance(tts_args, dict)
+                                and isinstance(sanitized, dict)
+                                else []
+                            )
+                            logger.warning(
+                                f"SubAgent 末轮参数校验仍失败"
+                                f"（尝试 {attempt + 1}/{max_attempts}），"
+                                f"已用 sanitize_params 兜底；"
+                                f"丢弃字段: {dropped or '无'}；"
+                                f"末次错误: {result_text}"
+                            )
+                            return sanitized
                         return None
                     # 参数校验失败：以 role:"tool" 结构化回灌，供 LLM 修正后重试
                     pending_tool_result = self._build_tool_result(

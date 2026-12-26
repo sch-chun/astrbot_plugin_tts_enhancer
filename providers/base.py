@@ -120,12 +120,27 @@ class TTSProviderAdapter(ABC):
 
         契约在运行时生效：只接受主字段（``TOOL_PROMPT_FIELD``）与该适配器当前
         声明的额外字段（``tool_extra_fields()``）。值为 ``None`` 的入参（无论
-        是否声明）统一视为未提供，在校验前剔除；其余入参先调用
+        是否声明）统一视为未提供，在校验前剔除；主字段缺失或去空白后为空时直接
+        返回 ``isError=True``，让 SubAgent 补正文重试。其余入参先调用
         ``validate_params``，让适配器能给出按档位/字段的专属报错，再拒绝未声明
         字段，返回 ``isError=True`` 并列出不支持的字段与可用字段，由 TTSSubAgent
         回灌重试。未声明字段始终不会进入 ``sanitize_params``。
         """
         params = {key: value for key, value in kwargs.items() if value is not None}
+        prompt_value = params.get(self.TOOL_PROMPT_FIELD)
+        if not isinstance(prompt_value, str) or not prompt_value.strip():
+            return CallToolResult(
+                isError=True,
+                content=[
+                    TextContent(
+                        type="text",
+                        text=(
+                            f"参数格式错误：缺少 {self.TOOL_PROMPT_FIELD}。"
+                            "请重新调用 tts_enhance 工具。"
+                        ),
+                    )
+                ],
+            )
         allowed = {self.TOOL_PROMPT_FIELD, *self.tool_extra_fields()}
         is_valid, err = self.validate_params(params)
         if is_valid:
