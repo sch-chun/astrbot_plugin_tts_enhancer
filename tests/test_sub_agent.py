@@ -2,6 +2,7 @@
 
 import json
 
+from astrbot_plugin_tts_enhancer.src import sub_agent as sub_agent_module
 from astrbot_plugin_tts_enhancer.src.sub_agent import TTSSubAgent
 from conftest import (
     DummyContext,
@@ -279,7 +280,7 @@ class TestToolExecutionAndRetry:
         # prompt 中不应再出现拍平的错误文本（避免双重信息）
         assert "speed 必须在 0.5~2.0 之间" not in provider.calls[1]["prompt"]
 
-    async def test_final_invalid_returns_sanitized(self):
+    async def test_final_invalid_returns_sanitized(self, monkeypatch):
         bad = DummyResponse(
             tools_call_name=["tts_enhance"],
             tools_call_args=[{"text": "abc", "speed": 99}],
@@ -292,6 +293,12 @@ class TestToolExecutionAndRetry:
                 isError=True, content=[TextContent(type="text", text="speed 超范围")]
             )
 
+        warnings: list[str] = []
+        monkeypatch.setattr(
+            sub_agent_module.logger,
+            "warning",
+            lambda msg, *a, **k: warnings.append(str(msg)),
+        )
         agent = _agent({}, DummyContext(provider=provider))
         # RecordingAdapter.sanitize_params 仅保留 text
         adapter = RecordingAdapter()
@@ -304,6 +311,11 @@ class TestToolExecutionAndRetry:
         )
         assert result == {"text": "abc"}
         assert len(provider.calls) == 2
+        fallback_logs = [w for w in warnings if "sanitize_params 兜底" in w]
+        assert len(fallback_logs) == 1
+        assert "尝试 2/2" in fallback_logs[0]
+        assert "丢弃字段: ['speed']" in fallback_logs[0]
+        assert "speed 超范围" in fallback_logs[0]
 
     async def test_handler_exception_retries_then_none(self):
         good = DummyResponse(

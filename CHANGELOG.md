@@ -11,9 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 - **百炼 TTS `instruction` 100 字符上限对齐**：Qwen Audio 3.0 / 3.1、CosyVoice v3.5 共享的 `BailianSpeechSynthesizerAdapter` 按官方口径（汉字含简繁、日文汉字、韩文汉字按 2 字符计，标点、字母、数字、假名、谚文等按 1 字符计）覆写基类 `_count_text_chars()`；`instruction` 超限或非字符串时 `validate_params` 直接拒绝并回灌 SubAgent 精简重试，`sanitize_params` / `call_api` 兜底按加权边界截断；工具 schema 与 6 份百炼能力文档同步写明限制。
 - **`voice_prompt` 计数口径与前端对齐**：覆写后的 `_count_text_chars()` 同时作用于基类 `validate_text_length()`，假名、谚文、全角标点不再按 2 计，与前端 `useTextValidator.countChars`（汉字按 2 字符计算）一致。
+- **Fish Audio S3 免费档隐藏 `speed`/`volume`**：官方文档明确免费开发者模型（`s3-pro-free`）只支持默认 speed/volume 并拒绝自定义值。`FishAudioAdapter` 新增 `FREE_MODELS` / `is_free_tier()`（按实际生效模型判定，未知模型回退 `s3-pro-free` 同样命中），`tool_extra_fields()`、S3 的 tool schema 与系统提示按档位分支：免费档的 schema/提示/说明书完全不出现 `speed`/`volume`（说明书用 `tier:paid`/`tier:free` 标记块渲染，免费档标题带 Free），付费档不出现免费档限制；`validate_params` 对免费档点名具体字段并报「免费模型不支持」，`sanitize_params` / `call_api` 兜底忽略。配置页 `model` hint（四语 i18n）与四语 README 向用户说明免费档不支持调节语速/音量、需要请选择 `s3-pro`。
+- **百炼 MiniMax Speech 2.8 参数校验兼容字符串数字**：`validate_params` 对 `speed`/`vol`/`pitch` 改用 `_as_float()`（排除 `bool`），并将 `None` 视为未提供；`sanitize_params` 同步将合法数值归一为 `float` 并跳过 `None`，避免 LLM 返回字符串数字时在末轮兜底路径触发 `TypeError` 或把字符串传入 API。原生 MiniMax 适配器同步统一 `None` 语义。
 
 ### Changed
 
+- **未声明的 `tts_enhance` 参数改为报错重试**：`TTSProviderAdapter._handle_enhance_tool` 先剔除值为 `None` 的入参（无论是否声明均视为未提供），主字段缺失或去空白后为空时直接返回 `isError=True`（`缺少 <字段>`）让 SubAgent 补正文重试；其余入参以原始值调用 `validate_params`（保留按档位/字段的专属报错），随后拒绝未声明字段并列出不支持的字段与可用字段，由 TTSSubAgent 的 `role:"tool"` 重试机制回灌；所有未声明字段仍不会进入 `sanitize_params`。SubAgent 末轮重试耗尽走 `sanitize_params` 兜底时记录 warning（尝试次数、丢弃字段、末次错误）。
 - **前端字符计数口径补齐**：`useTextValidator.countChars` 由仅认 `U+4E00–U+9FFF` 改为与后端 `_is_han_char` 同口径，覆盖 CJK 扩展 A~I、兼容表意文字、带方框 CJK 表意文字及 `々`/`〇`，按码点而非 UTF-16 码元计数，避免扩展区字符在 UI 与后端之间出现计数差。
 - **文档同步**：四语 README 补充百炼 `instruction` 限制说明；四语 `ARCHITECTURE.md` / `DEVELOPMENT.md` 补充 `_count_text_chars()` 覆写与文本计数约定。
 - **回归测试**：`tests/test_bailian_provider.py` 新增 17 个 instruction 计数、边界校验、截断与 payload 用例；新增 `tests/useTextValidator.test.mjs` 覆盖扩展区、兼容表意文字与 `validateText` 边界。

@@ -1,5 +1,7 @@
 """providers/base.py 单元测试 —— 抽象基类的通用校验工具。"""
 
+import json
+
 import pytest
 from astrbot_plugin_tts_enhancer.providers.base import TTSProviderAdapter
 from astrbot_plugin_tts_enhancer.providers.mixins import VoiceManageable
@@ -240,3 +242,80 @@ class TestAsNumberHelpers:
     def test_as_int_rejects_bool(self, adapter):
         assert adapter._as_int(True) is None
         assert adapter._as_int(False) is None
+
+
+class TestEnhanceToolContract:
+    """_handle_enhance_tool 运行时契约：主字段必填、未声明字段报错、None 视为未提供。"""
+
+    class _Adapter(ConcreteAdapter):
+        TOOL_EXTRA_FIELDS = frozenset({"language", "speed"})
+
+    @pytest.fixture
+    def tool_adapter(self):
+        return self._Adapter({"__template_key": "tool-contract"})
+
+    async def test_undeclared_non_none_param_returns_error(self, tool_adapter):
+        result = await tool_adapter._handle_enhance_tool(text="hi", instruction="soft")
+        assert result.isError is True
+        text = result.content[0].text
+        assert "不支持的参数：instruction" in text
+        assert "请修正后重新调用 tts_enhance 工具" in text
+
+    async def test_undeclared_none_param_is_ignored(self, tool_adapter):
+        result = await tool_adapter._handle_enhance_tool(
+            text="hi", instruction=None, language="zh-CN"
+        )
+        assert result.isError is False
+        assert json.loads(result.content[0].text) == {
+            "text": "hi",
+            "language": "zh-CN",
+        }
+
+    async def test_available_fields_match_allowed_set(self, tool_adapter):
+        result = await tool_adapter._handle_enhance_tool(text="hi", junk=1)
+        assert result.isError is True
+        text = result.content[0].text
+        assert "不支持的参数：junk" in text
+        listed = text.split("可用字段：", 1)[1].split("。", 1)[0].split("、")
+        assert set(listed) == {"text", *tool_adapter.tool_extra_fields()}
+        assert listed[0] == "text"
+
+    async def test_declared_none_param_is_absent_before_validation(self, tool_adapter):
+        seen: dict = {}
+
+        def spy(params):
+            seen.update(params)
+            return True, ""
+
+        tool_adapter.validate_params = spy
+        result = await tool_adapter._handle_enhance_tool(text="hi", speed=None)
+        assert result.isError is False
+        assert seen == {"text": "hi"}
+        assert json.loads(result.content[0].text) == {"text": "hi"}
+
+    @pytest.mark.parametrize(
+        "kwargs",
+        [{}, {"text": None}, {"text": ""}, {"text": "   "}, {"text": 123}],
+    )
+    async def test_missing_or_blank_prompt_returns_retryable_error(
+        self, tool_adapter, kwargs
+    ):
+        result = await tool_adapter._handle_enhance_tool(**kwargs)
+        assert result.isError is True
+        assert (
+            result.content[0].text
+            == "参数格式错误：缺少 text。请重新调用 tts_enhance 工具。"
+        )
+
+    async def test_prompt_field_alias_used_in_missing_error(self):
+        class _PromptAdapter(ConcreteAdapter):
+            TOOL_PROMPT_FIELD = "text_prompt"
+
+        prompt_adapter = _PromptAdapter({"__template_key": "prompt-contract"})
+        result = await prompt_adapter._handle_enhance_tool(text="hi")
+        assert result.isError is True
+        assert "缺少 text_prompt" in result.content[0].text
+
+        result = await prompt_adapter._handle_enhance_tool(text_prompt="hi")
+        assert result.isError is False
+        assert json.loads(result.content[0].text) == {"text_prompt": "hi"}

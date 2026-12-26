@@ -20,6 +20,29 @@ LATENCIES = ("low", "normal", "balanced")
 # 越界会 400，而 call_api 对 400 只记日志返回空串，用户侧只会看到「没声音」，故本地先拦。
 LANGUAGE_RE = re.compile(r"[A-Za-z0-9_-]{0,35}")
 
+# 免费档（当前仅 S3 的 s3-pro-free）：官方 ProsodyControl 说明免费开发者模型只支持
+# 默认 speed=1.0 / volume=0.0，传入自定义值会返回 400。免费档不得暴露/下发这两个字段。
+FREE_MODELS = frozenset({"s3-pro-free"})
+BASE_FIELDS = frozenset({"language"})
+PROSODY_FIELDS = frozenset({"speed", "volume"})
+
+# 能力说明书档位块：<!-- tier:paid -->...<!-- /tier:paid --> /
+# <!-- tier:free -->...<!-- /tier:free -->；渲染时仅保留当前档位块并去掉标记。
+_TIER_BLOCK_RE = re.compile(
+    r"<!--\s*tier:(?P<tier>paid|free)\s*-->\n?(?P<body>.*?)<!--\s*/tier:(?P=tier)\s*-->\n?",
+    re.DOTALL,
+)
+
+
+def render_tier_blocks(text: str, *, free: bool) -> str:
+    """按档位渲染说明书中的 tier 标记块（保留当前档位正文、删除另一档位与标记）。"""
+    keep = "free" if free else "paid"
+
+    def _replace(match: re.Match[str]) -> str:
+        return match.group("body") if match.group("tier") == keep else ""
+
+    return _TIER_BLOCK_RE.sub(_replace, text)
+
 
 class FishAudioAdapter(TTSProviderAdapter):
     SUPPORTED_MODELS = S2_MODELS
@@ -34,7 +57,41 @@ class FishAudioAdapter(TTSProviderAdapter):
     # S3 由服务端固定采样、自动分块，不发送对应字段；S2 / Drama 3 保持原行为。
     SEND_SAMPLING_PARAMS = True
     SEND_CHUNKING_PARAMS = True
-    TOOL_EXTRA_FIELDS = frozenset({"language", "speed", "volume"})
+    TOOL_EXTRA_FIELDS = BASE_FIELDS | PROSODY_FIELDS
+
+    # ———————— 档位判定与说明书渲染 ————————
+
+    def _effective_model(self, config: dict[str, Any] | None = None) -> str:
+        """返回实际生效的模型名（不记日志；未知值按 _resolve_model 语义回退默认）。
+
+        固定 ``MODEL_NAME`` 的适配器直接返回该值；否则取 config 中 ``model``
+        （缺省 ``DEFAULT_MODEL``）去空白，在 ``SUPPORTED_MODELS`` 中原样返回，
+        其余未知值回退 ``DEFAULT_MODEL``（S3 默认即 s3-pro-free，免费档）。
+        """
+        if self.MODEL_NAME:
+            return self.MODEL_NAME
+        cfg = self.entry if config is None else config
+        model = str(cfg.get("model") or self.DEFAULT_MODEL).strip()
+        if model in self.SUPPORTED_MODELS:
+            return model
+        return self.DEFAULT_MODEL
+
+    def is_free_tier(self, config: dict[str, Any] | None = None) -> bool:
+        """当前配置是否命中免费档模型（按实际生效模型判定）。"""
+        return self._effective_model(config) in FREE_MODELS
+
+    def tool_extra_fields(self) -> frozenset[str]:
+        """免费档不暴露 speed/volume（官方免费模型不支持自定义 prosody）。"""
+        if self.is_free_tier():
+            return BASE_FIELDS
+        return BASE_FIELDS | PROSODY_FIELDS
+
+    def _load_docs(self) -> str:
+        """按当前档位渲染能力说明书中的 tier 标记块。"""
+        raw = super()._load_docs()
+        return render_tier_blocks(raw, free=self.is_free_tier())
+
+    # ————————————————————————
 
     def _resolve_model(self, config: dict[str, Any]) -> str:
         if self.MODEL_NAME:
@@ -49,8 +106,7 @@ class FishAudioAdapter(TTSProviderAdapter):
             return ""
         if model not in self.SUPPORTED_MODELS:
             logger.warning(f"不支持的模型 {model}，将使用 {self.DEFAULT_MODEL}")
-            model = self.DEFAULT_MODEL
-        return model
+        return self._effective_model(config)
 
     def _resolve_latency(self, config: dict[str, Any]) -> str:
         latency = str(config.get("latency") or self.DEFAULT_LATENCY).strip().lower()
@@ -60,6 +116,18 @@ class FishAudioAdapter(TTSProviderAdapter):
         return latency
 
     def validate_params(self, params: dict) -> tuple[bool, str]:
+        if self.is_free_tier():
+            unsupported = [
+                key
+                for key in ("speed", "volume")
+                if key in params and params[key] is not None
+            ]
+            if unsupported:
+                return (
+                    False,
+                    f"免费模型（{self._effective_model()}）不支持 "
+                    f"{'、'.join(unsupported)} 参数",
+                )
         if "speed" in params and params["speed"] is not None:
             speed = self._as_float(params["speed"])
             if speed is None or not (MIN_SPEED <= speed <= MAX_SPEED):
@@ -80,12 +148,22 @@ class FishAudioAdapter(TTSProviderAdapter):
 
     def sanitize_params(self, params: dict) -> dict:
         out: dict[str, Any] = {"text": params.get("text", "")}
-        speed = self._as_float(params.get("speed"))
-        if speed is not None and MIN_SPEED <= speed <= MAX_SPEED:
-            out["speed"] = speed
-        volume = self._as_float(params.get("volume"))
-        if volume is not None:
-            out["volume"] = volume
+        if self.is_free_tier():
+            dropped = [
+                key for key in ("speed", "volume") if params.get(key) is not None
+            ]
+            if dropped:
+                logger.warning(
+                    f"免费模型 {self._effective_model()} 不支持 "
+                    f"{'、'.join(dropped)}，已忽略"
+                )
+        else:
+            speed = self._as_float(params.get("speed"))
+            if speed is not None and MIN_SPEED <= speed <= MAX_SPEED:
+                out["speed"] = speed
+            volume = self._as_float(params.get("volume"))
+            if volume is not None:
+                out["volume"] = volume
         language = params.get("language")
         if isinstance(language, str):
             lang = language.strip()
@@ -157,12 +235,19 @@ class FishAudioAdapter(TTSProviderAdapter):
             payload["language"] = language.strip()
 
         prosody: dict[str, Any] = {}
-        speed = self._as_float(raw_params.get("speed"))
-        if speed is not None and MIN_SPEED <= speed <= MAX_SPEED:
-            prosody["speed"] = speed
-        volume = self._as_float(raw_params.get("volume"))
-        if volume is not None:
-            prosody["volume"] = volume
+        if self.is_free_tier(config):
+            dropped = [
+                key for key in ("speed", "volume") if raw_params.get(key) is not None
+            ]
+            if dropped:
+                logger.warning(f"免费模型 {model} 不支持 {'、'.join(dropped)}，已忽略")
+        else:
+            speed = self._as_float(raw_params.get("speed"))
+            if speed is not None and MIN_SPEED <= speed <= MAX_SPEED:
+                prosody["speed"] = speed
+            volume = self._as_float(raw_params.get("volume"))
+            if volume is not None:
+                prosody["volume"] = volume
         normalize_loudness = config.get("normalize_loudness", True)
         if self.SUPPORTS_LOUDNESS_NORMALIZATION and isinstance(
             normalize_loudness, bool

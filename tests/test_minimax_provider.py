@@ -280,6 +280,17 @@ class TestValidateParams:
     def test_empty_params_valid(self, adapter):
         assert adapter.validate_params({}) == (True, "")
 
+    def test_none_values_are_treated_as_absent(self, adapter):
+        assert adapter.validate_params(
+            {
+                "speed": None,
+                "vol": None,
+                "pitch": None,
+                "emotion": None,
+                "language_boost": None,
+            }
+        ) == (True, "")
+
 
 class TestSanitizeParams:
     def test_keeps_valid_and_drops_invalid(self, adapter):
@@ -303,6 +314,19 @@ class TestSanitizeParams:
 
     def test_always_contains_text_key(self, adapter):
         assert adapter.sanitize_params({})["text"] == ""
+
+    def test_skips_none_values(self, adapter):
+        out = adapter.sanitize_params(
+            {
+                "text": "hi",
+                "speed": None,
+                "vol": None,
+                "pitch": None,
+                "emotion": None,
+                "language_boost": None,
+            }
+        )
+        assert out == {"text": "hi"}
 
 
 class TestCreateVoiceRouting:
@@ -403,10 +427,11 @@ class TestParamValidationRegression:
         ok, _ = adapter.validate_params({"speed": "abc"})
         assert ok is False
 
-    def test_none_value_rejected_gracefully(self, adapter):
-        """None 应返回校验失败而非抛 TypeError。"""
-        ok, _ = adapter.validate_params({"speed": None})
-        assert ok is False
+    def test_none_value_treated_as_absent(self, adapter):
+        """None 视为未提供，直接通过校验且不抛 TypeError。"""
+        ok, msg = adapter.validate_params({"speed": None})
+        assert ok is True
+        assert msg == ""
 
     def test_bool_speed_should_be_rejected(self, adapter):
         """原缺陷#9（P3-3a）回归：bool 是 int 子类，True 不应被当作 1 通过。

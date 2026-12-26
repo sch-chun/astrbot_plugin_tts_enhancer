@@ -585,7 +585,7 @@
           },
           "model": {
             "description": "モデル",
-            "hint": "s3-pro-free は無料枠（fair-use、TTFA/DPA/ZDR 保証なし）。本番は s3-pro を推奨"
+            "hint": "s3-pro-free は無料枠（fair-use、TTFA/DPA/ZDR 保証なし）。話速・音量の調整は非対応のため、必要な場合は s3-pro を選択してください"
           },
           "reference_id": {
             "description": "音色ID",

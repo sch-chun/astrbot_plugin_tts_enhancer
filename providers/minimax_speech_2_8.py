@@ -329,27 +329,32 @@ class MinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable, FileManageabl
         Returns:
             tuple[bool, str]: 校验结果与错误信息。合法时返回 (True, "")，非法时返回 (False, 错误描述)。
         """
-        # 数值参数走 _as_float：兼容字符串数字并排除 bool
-        if "speed" in params:
+        # 数值参数走 _as_float：兼容字符串数字并排除 bool；None 视为未提供
+        if "speed" in params and params["speed"] is not None:
             speed = self._as_float(params["speed"])
             if speed is None or not (0.5 <= speed <= 2.0):
                 return False, f"speed 必须在 0.5~2.0 之间，当前 {params['speed']}"
 
-        if "vol" in params:
+        if "vol" in params and params["vol"] is not None:
             vol = self._as_float(params["vol"])
             if vol is None or not (0.0 <= vol <= 10.0):
                 return False, f"vol 必须在 0~10 之间，当前 {params['vol']}"
 
-        if "pitch" in params:
+        if "pitch" in params and params["pitch"] is not None:
             pitch = self._as_float(params["pitch"])
             if pitch is None or not (-12 <= pitch <= 12):
                 return False, f"pitch 必须在 -12~12 之间，当前 {params['pitch']}"
 
-        if "emotion" in params and params["emotion"] not in self.VALID_EMOTIONS:
+        if (
+            "emotion" in params
+            and params["emotion"] is not None
+            and params["emotion"] not in self.VALID_EMOTIONS
+        ):
             return False, f"不支持的情感标签: {params['emotion']}"
 
         if (
             "language_boost" in params
+            and params["language_boost"] is not None
             and params["language_boost"] not in self.VALID_LANGUAGE_BOOST
         ):
             return False, f"不支持的语言增强: {params['language_boost']}"
@@ -367,7 +372,7 @@ class MinimaxSpeech2_8Adapter(TTSProviderAdapter, VoiceManageable, FileManageabl
         """
         sanitized = {"text": params.get("text", "")}
         for key in ["speed", "vol", "pitch", "emotion", "language_boost"]:
-            if key not in params:
+            if key not in params or params[key] is None:
                 continue
             valid, _ = self.validate_params({key: params[key]})
             if not valid:

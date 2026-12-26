@@ -7,7 +7,7 @@
   字符串数字经 ``_as_int`` 归一（此前字符串会原样下发，且 ``-1`` 时根本不下发，
   服务端退化为固定默认种子，导致同一文本每次结果恒定）。
 - **适配器模块唯一实例**：工厂动态发现不得复制模块级状态。
-- **tts_enhance 运行时契约**（P2-8）：未声明字段被丢弃，且不进入校验流程。
+- **tts_enhance 运行时契约**（P2-8）：未声明（非 None）字段返回错误并回灌重试，未声明字段不进入清洗流程。
 """
 
 import json
@@ -197,19 +197,30 @@ class _DemoAdapter(TTSProviderAdapter):
 
 
 class TestRuntimeToolContract:
-    """``_handle_enhance_tool`` 按 ``TOOL_PROMPT_FIELD ∪ tool_extra_fields()`` 过滤。"""
+    """``_handle_enhance_tool`` 按 ``TOOL_PROMPT_FIELD ∪ tool_extra_fields()`` 约束入参。"""
 
-    async def test_undeclared_field_is_dropped(self):
+    async def test_undeclared_field_returns_retryable_error(self):
         adapter = _DemoAdapter({"__template_key": "demo"})
         result = await adapter._handle_enhance_tool(
             text="hi", instruction="soft", junk=1
+        )
+        assert result.isError is True
+        text = result.content[0].text
+        assert "不支持的参数：junk" in text
+        assert "可用字段：text、instruction" in text
+        assert "请修正后重新调用 tts_enhance 工具" in text
+
+    async def test_undeclared_none_field_is_ignored(self):
+        adapter = _DemoAdapter({"__template_key": "demo"})
+        result = await adapter._handle_enhance_tool(
+            text="hi", instruction="soft", junk=None
         )
         assert result.isError is False
         payload = json.loads(result.content[0].text)
         assert payload == {"text": "hi", "instruction": "soft"}
 
-    async def test_undeclared_field_never_reaches_validation(self):
-        """未声明字段连校验都不进入（否则非法值会把整轮工具调用判为失败）。"""
+    async def test_none_fields_are_absent_before_validation(self):
+        """所有值为 None 的入参（含已声明字段）都在校验前剔除。"""
         adapter = _DemoAdapter({"__template_key": "demo"})
         seen: dict = {}
 
@@ -218,9 +229,27 @@ class TestRuntimeToolContract:
             return True, ""
 
         adapter.validate_params = spy
-        await adapter._handle_enhance_tool(text="hi", junk=1)
-        assert "junk" not in seen
+        result = await adapter._handle_enhance_tool(
+            text="hi", instruction=None, junk=None
+        )
+        assert result.isError is False
+        assert seen == {"text": "hi"}
+        assert json.loads(result.content[0].text) == {"text": "hi"}
+
+    async def test_undeclared_field_reaches_validation(self):
+        """先用原始入参校验，让适配器可给出按档位/字段的专属报错。"""
+        adapter = _DemoAdapter({"__template_key": "demo"})
+        seen: dict = {}
+
+        def spy(params):
+            seen.update(params)
+            return True, ""
+
+        adapter.validate_params = spy
+        result = await adapter._handle_enhance_tool(text="hi", junk=1)
+        assert result.isError is True
         assert seen.get("text") == "hi"
+        assert seen.get("junk") == 1
 
     async def test_prompt_field_alias_is_allowed(self):
         """生成式适配器用 ``text_prompt`` 作主字段时同样生效。"""
@@ -229,7 +258,13 @@ class TestRuntimeToolContract:
             TOOL_PROMPT_FIELD = "text_prompt"
 
         adapter = _PromptDemo({"__template_key": "demo"})
-        result = await adapter._handle_enhance_tool(text_prompt="hi", text="no")
+        result = await adapter._handle_enhance_tool(text_prompt="hi", text=None)
         assert result.isError is False
         payload = json.loads(result.content[0].text)
         assert payload == {"text_prompt": "hi"}
+
+        result = await adapter._handle_enhance_tool(text_prompt="hi", text="no")
+        assert result.isError is True
+        text = result.content[0].text
+        assert "不支持的参数：text" in text
+        assert "可用字段：text_prompt、instruction" in text

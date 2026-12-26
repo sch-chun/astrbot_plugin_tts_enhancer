@@ -237,6 +237,7 @@ The shared base for Fish Audio adapters (`providers/_fish_audio.py`, underscore-
 - Centralizes parameter validation/sanitization, proxies, text and language fields, `prosody` speed/volume, audio format and bitrate/sample-rate handling, pronunciation-dictionary references, error handling, and audio persistence; sampling/chunk parameters are sent only by S2 / Drama 3 (S3 lets the service manage them).
 - `_resolve_model()`: a non-empty `MODEL_NAME` on a subclass returns that fixed model directly; S2 instead selects `s2.1-pro` or `s2-pro` from config (`s2.1-pro-free` is retired and fails explicitly via `RETIRED_MODELS`).
 - `_resolve_reference_id()`: preview `voice_id` takes precedence; otherwise the single configured `reference_id` is used.
+- Tier-aware schema and docs: `_effective_model()` / `is_free_tier()` decide the free tier from the effective model (currently only `s3-pro-free`, which is S3's default). On the free tier, `tool_extra_fields()`, `get_tool_schema()`, the system prompt and the capability doc omit `speed`/`volume`, while `validate_params` / `sanitize_params` / `call_api` reject or ignore them as a fallback; docs use `<!-- tier:paid -->` / `<!-- tier:free -->` blocks rendered per tier by `_load_docs()` via `render_tier_blocks()`.
 - `FishAudioS2Adapter` keeps the S2 tool schema and capability doc. `FishAudioS3Adapter` uses `s3-pro` / `s3-pro-free`, defaults to `balanced` latency, and omits sampling/chunk parameters. `FishAudioDrama3Adapter` fixes `MODEL_NAME = "drama-3"`, disables `normalize_loudness` (S2-family only), and provides its own director-instruction tool schema and capability doc.
 
 ### 5.5 Volcengine Seed TTS 3.0 Adapter
@@ -283,7 +284,7 @@ Robustness design of the enhancement flow:
     "language_code": "auto"
   }
   ```
-- **Two-stage validation**: first `validate_params` (range/enum) → on final failure `sanitize_params` (discard invalid values, keep valid ones).
+- **Two-stage validation**: first run `validate_params` on the raw arguments (range/enum and tier/field-specific errors), then reject non-`None` undeclared fields (returning an error that lists available fields, fed back for retry via `role:"tool"`) → on final failure `sanitize_params` (discard invalid values, keep valid ones; undeclared fields never reach sanitization).
 - **Context awareness**: inject the recent conversation and `persona` prompt into the SubAgent so that emotion / speed / language decisions fit the context.
 - **Degradation chain**: tool call failure → text-parsing fallback → return `None` → the main flow switches provider or falls back to plain text.
 - **No docs means plain text**: ensures a provider "missing capability docs" does not waste an LLM call.
