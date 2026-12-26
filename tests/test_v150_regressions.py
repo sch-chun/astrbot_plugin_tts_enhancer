@@ -219,6 +219,23 @@ class TestRuntimeToolContract:
         payload = json.loads(result.content[0].text)
         assert payload == {"text": "hi", "instruction": "soft"}
 
+    async def test_none_fields_are_absent_before_validation(self):
+        """所有值为 None 的入参（含已声明字段）都在校验前剔除。"""
+        adapter = _DemoAdapter({"__template_key": "demo"})
+        seen: dict = {}
+
+        def spy(params):
+            seen.update(params)
+            return True, ""
+
+        adapter.validate_params = spy
+        result = await adapter._handle_enhance_tool(
+            text="hi", instruction=None, junk=None
+        )
+        assert result.isError is False
+        assert seen == {"text": "hi"}
+        assert json.loads(result.content[0].text) == {"text": "hi"}
+
     async def test_undeclared_field_reaches_validation(self):
         """先用原始入参校验，让适配器可给出按档位/字段的专属报错。"""
         adapter = _DemoAdapter({"__template_key": "demo"})

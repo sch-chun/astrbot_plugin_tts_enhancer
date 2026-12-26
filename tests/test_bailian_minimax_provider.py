@@ -42,16 +42,45 @@ def test_validate_rejects_out_of_range_strings(adapter, params, expected_msg):
     "params",
     [
         {"speed": True},
-        {"speed": None},
         {"speed": "abc"},
         {"vol": False},
         {"pitch": "bogus"},
+        {"emotion": "bogus"},
+        {"language_boost": "Klingon"},
+        {"latex_read": "yes"},
     ],
 )
-def test_validate_rejects_bool_none_and_non_numeric(adapter, params):
+def test_validate_rejects_invalid_types_and_values(adapter, params):
     ok, msg = adapter.validate_params(params)
     assert ok is False
     assert msg
+
+
+def test_validate_treats_none_as_absent(adapter):
+    assert adapter.validate_params(
+        {
+            "speed": None,
+            "vol": None,
+            "pitch": None,
+            "emotion": None,
+            "language_boost": None,
+            "latex_read": None,
+        }
+    ) == (True, "")
+
+
+def test_sanitize_skips_none_values(adapter):
+    out = adapter.sanitize_params(
+        {
+            "text": "hi",
+            "speed": None,
+            "vol": None,
+            "pitch": None,
+            "emotion": None,
+            "latex_read": None,
+        }
+    )
+    assert out == {"text": "hi"}
 
 
 def test_sanitize_coerces_string_numbers(adapter):

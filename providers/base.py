@@ -119,20 +119,17 @@ class TTSProviderAdapter(ABC):
         TTSSubAgent 据此驱动重试。
 
         契约在运行时生效：只接受主字段（``TOOL_PROMPT_FIELD``）与该适配器当前
-        声明的额外字段（``tool_extra_fields()``）。先以原始入参调用
-        ``validate_params``，让适配器能给出按档位/字段的专属报错；随后拒绝值为
-        非 ``None`` 的未声明字段，返回 ``isError=True`` 并列出不支持的字段与
-        可用字段，由 TTSSubAgent 回灌重试。未声明字段（含值为 ``None`` 的）
-        始终不会进入 ``sanitize_params``。
+        声明的额外字段（``tool_extra_fields()``）。值为 ``None`` 的入参（无论
+        是否声明）统一视为未提供，在校验前剔除；其余入参先调用
+        ``validate_params``，让适配器能给出按档位/字段的专属报错，再拒绝未声明
+        字段，返回 ``isError=True`` 并列出不支持的字段与可用字段，由 TTSSubAgent
+        回灌重试。未声明字段始终不会进入 ``sanitize_params``。
         """
+        params = {key: value for key, value in kwargs.items() if value is not None}
         allowed = {self.TOOL_PROMPT_FIELD, *self.tool_extra_fields()}
-        is_valid, err = self.validate_params(kwargs)
+        is_valid, err = self.validate_params(params)
         if is_valid:
-            unsupported = sorted(
-                key
-                for key, value in kwargs.items()
-                if key not in allowed and value is not None
-            )
+            unsupported = sorted(key for key in params if key not in allowed)
             if unsupported:
                 logger.warning(
                     f"[{self.template_key}] 拒绝未声明的 tts_enhance 参数: {unsupported}"
@@ -158,7 +155,7 @@ class TTSProviderAdapter(ABC):
                 ],
             )
 
-        filtered = {key: value for key, value in kwargs.items() if key in allowed}
+        filtered = {key: value for key, value in params.items() if key in allowed}
         payload = json.dumps(self.sanitize_params(filtered), ensure_ascii=False)
         return CallToolResult(
             isError=False, content=[TextContent(type="text", text=payload)]
