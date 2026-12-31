@@ -393,7 +393,7 @@
             "description": "音色参考音色 ID",
             "type": "string",
             "default": "",
-            "hint": "可选；填写用于控制音色的复刻音色 ID，留空沿用音色 ID；仅限复刻音色之间组合，不能与系统音色混用"
+            "hint": "可选；用于控制声音特征的复刻音色 ID，省略时不传并沿用音色 ID 的音色特征；仅限复刻音色之间组合，不能与系统音色混用"
           },
           "speaker_prosody": {
             "description": "韵律参考音色 ID",

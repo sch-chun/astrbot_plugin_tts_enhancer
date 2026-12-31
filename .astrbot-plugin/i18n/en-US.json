@@ -205,7 +205,7 @@
           },
           "speaker_timbre": {
             "description": "Timbre reference voice ID",
-            "hint": "Optional; cloned voice ID used for timbre, empty uses Voice ID; cloned voices only, must not mix with system voices"
+            "hint": "Optional; cloned voice ID controlling voice characteristics; omit to not send and use Voice ID timbre; cloned voices only, must not mix with system voices"
           },
           "speaker_prosody": {
             "description": "Prosody reference voice ID",

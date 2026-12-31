@@ -231,7 +231,7 @@ class TestCallApiPayload:
             ),
         )
         payload_input = client.last_post["json"]["input"]
-        assert payload_input["speaker_timbre"] == voice
+        assert "speaker_timbre" not in payload_input
         assert payload_input["speaker_prosody"] == prosody
         assert payload_input["speech_mode"] == "similarity"
 

@@ -364,13 +364,11 @@ class BailianQwenAudio4TTSAdapter(BailianSpeechSynthesizerAdapter):
                     "similarity，已忽略 speaker_prosody"
                 )
             else:
-                # 省略 speaker_timbre 时沿用 voice；与 speaker_prosody 联用时按官方示例显式写出。
-                input_payload["speaker_timbre"] = speaker_timbre or voice
                 input_payload["speaker_prosody"] = speaker_prosody
                 input_payload["speech_mode"] = "similarity"
         elif mode == "similarity":
-            if speaker_timbre:
-                input_payload["speaker_timbre"] = speaker_timbre
             input_payload["speech_mode"] = "similarity"
-        elif speaker_timbre:
+
+        # 仅在显式配置时下发；省略时不传，服务端沿用 voice 的音色特征。
+        if speaker_timbre:
             input_payload["speaker_timbre"] = speaker_timbre
