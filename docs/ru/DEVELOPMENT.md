@@ -53,7 +53,8 @@ astrbot_plugin_tts_enhancer/
 ├── providers/
 │   ├── __init__.py              # ProviderFactory (автоматическое обнаружение)
 │   ├── base.py                  # абстрактный базовый класс TTSProviderAdapter
-│   ├── _bailian_speech_synthesizer.py  # общая база Bailian (с подчёркиванием, не обнаруживается)
+│   ├── _bailian_client.py       # HTTP-транспорт Bailian (endpoint'ы/авторизация/проверка Data URL)
+│   ├── _bailian_speech_synthesizer.py  # общая база Bailian SpeechSynthesizer (флаги возможностей/хуки)
 │   ├── _fish_audio.py          # общая база Fish Audio (слой запросов для S2 / Drama 3)
 │   ├── <vendor>_<model>.py      # конкретный адаптер (т. е. template_key)
 │   ├── utils/{http,audio}.py    # общие утилиты HTTP / аудио
@@ -231,7 +232,7 @@ import MyProvider from './components/my_provider.js';
 
 ### 7.3 Переиспользуемые и кастомные компоненты
 
-Провайдеры семейства Bailian напрямую переиспользуют `components/common/bailian_speech_synthesizer.js`; тонкая обёртка не задаёт отображаемое имя или возможности провайдера:
+Провайдеры семейства Bailian напрямую переиспользуют `components/common/bailian_speech_synthesizer.js` (тонкая обёртка Bailian с настройками по умолчанию). Универсальная реализация находится в `components/common/voice_creation_manager.js`: флаги `providerConfig` управляют вкладкой дизайна, языковыми подсказками клонирования, предобработкой, максимальной длиной референса и выбором модели; проверка/кодирование аудио и опрос статуса вынесены в `composables/voiceCreation.js`. Тонкая обёртка задаёт только отличия провайдера:
 
 ```js
 import BailianSpeechSynthesizer from '../common/bailian_speech_synthesizer.js';

@@ -57,7 +57,8 @@ SubAgent 在合成时会**动态读取这份文档**，根据对话上下文生�
 
 插件提供了**可复用的前端组件**（`components/common/`），封装了音色管理的标准交互流程：
 
-- `bailian_speech_synthesizer.js` – 声音复刻 / 声音设计两种模式、试听、列表、删除
+- `voice_creation_manager.js` – 通用音色复刻 / 设计管理基组件（按能力开关渲染表单与页签）、试听、列表、删除
+- `bailian_speech_synthesizer.js` – 百炼系前端薄包装，注入百炼默认配置
 - `voice_preview_modal.js` – 音色预览模态框，支持试听与保留/删除
 - `delete_confirm_modal.js` – 删除确认模态框，避免沙盒环境 `confirm()` 被拦截
 - `volcengine_seed_tts_3_0.js` – Seed TTS 3.0 手动复刻、单音色查询、槽位计费说明与官方资源入口
@@ -68,6 +69,7 @@ SubAgent 在合成时会**动态读取这份文档**，根据对话上下文生�
 
 - `useAudioManager.js` – 全局音频播放控制单例
 - `useTextValidator.js` – 文本字数校验（汉字 = 2 字符）
+- `voiceCreation.js` – 复刻音频校验/编码与审核状态轮询
 - `useClipboard.js` – 剪贴板操作
 - `useToast.js` – 通知提示
 
@@ -93,6 +95,7 @@ SubAgent 在合成时会**动态读取这份文档**，根据对话上下文生�
 |---|---|---|---|---|---|---|---|---|
 | **百炼 Qwen Audio 3.0 TTS** | Flash / Plus | 富语言标签 + 自然语言指令 | ✅ | ✅ | ✅ | 21 种 | 16 种 | ✅ |
 | **百炼 Qwen Audio 3.1 TTS** | Flash / Plus | 富语言标签 + 自然语言指令 | ✅ | ✅ | ✅ | 21 种 | 16 种 | ✅ |
+| **百炼 Qwen Audio 4 TTS** | qwen-audio-4-tts（固定） | 23 控制 + 7 富语言标签 + `<strong>` 重音 + 自然语言指令 | ✅ | ✅ | ❌ | 24 种 + 7 口音 | 178 个语言/方言/口音代码 | ✅ |
 | **百炼 CosyVoice v3.5** | Flash / Plus | 自然语言指令 | ❌ | ✅ | ✅ | 17 种 | 11 种 | ✅ |
 | **MiniMax Speech 2.8** | HD / Turbo | 文本内联语气词 | ✅ | ✅ | ✅ | 粤语 | 39 种 | ✅ |
 | **百炼 MiniMax Speech 2.8** | HD / Turbo | 文本内联语气词 | ✅ | ✅ | ✅ | 粤语 | 39 种 | ✅ |
@@ -110,7 +113,7 @@ SubAgent 在合成时会**动态读取这份文档**，根据对话上下文生�
 
 > StepFun 的复刻音色为**只读预览**（在官方 playground 克隆后自动列出）；设计音色需前往官方工作台操作，插件内不做写操作。
 
-> 百炼系 TTS（Qwen Audio 3.0 / 3.1、CosyVoice v3.5）的 `instruction` 上限为 **100 字符**：汉字（简体、繁体、日文汉字、韩文汉字）按 2 字符计，标点、字母、数字、假名、谚文等按 1 字符计。SubAgent 生成的超限指令会被校验拦截并要求精简；兜底路径按加权边界截断后再下发，不会把超限内容发给服务端。
+> 百炼系 TTS（Qwen Audio 3.0 / 3.1 / 4、CosyVoice v3.5）的 `instruction` 上限为 **100 字符**：汉字（简体、繁体、日文汉字、韩文汉字）按 2 字符计，标点、字母、数字、假名、谚文等按 1 字符计。SubAgent 生成的超限指令会被校验拦截并要求精简；兜底路径按加权边界截断后再下发，不会把超限内容发给服务端。Qwen Audio 4 的方言与口音改用 `language_hints` 指定，`instruction` 仅用于情感、语气、角色和表达风格；复刻本期不发送 `language_hints` / `enable_preprocess` / `max_prompt_audio_length`。
 
 > Fish Audio S3 的免费档 `s3-pro-free` 不支持调节语速/音量；需要这两项控制请选择 `s3-pro`。
 
@@ -277,6 +280,7 @@ providers:                        # 供应商列表（支持多个回退）
 - 能力说明书样例：
   - `providers/docs/bailian_qwen_audio_3_0_tts.md`
   - `providers/docs/bailian_qwen_audio_3_1_tts.md`
+  - `providers/docs/bailian_qwen_audio_4_tts.md`
   - `providers/docs/bailian_cosyvoice_v3_5.md`
   - `providers/docs/minimax_speech_2_8.md`
   - `providers/docs/mimo_v2_5_tts.md`

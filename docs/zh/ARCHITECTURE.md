@@ -218,16 +218,20 @@ flowchart TD
 
 ### 5.3 公共基类 `BailianSpeechSynthesizerAdapter`
 
-百炼系适配器共享的基底（`providers/_bailian_speech_synthesizer.py`，以下划线前缀避免被自动发现）：
+百炼系适配器分为两层（均以下划线前缀避免被自动发现）：
 
-- 封装阿里云百炼 SpeechSynthesizer 端点、Bearer 认证、请求/响应处理、音频下载。
-- 由 `MODEL_NAME`（如 `qwen-audio-3.0-tts`、`cosyvoice-v3.5`）、`VALID_LANGS` 驱动，子类只需声明这两者与少量差异即可接入。
-- 实现 `get_tool_schema()`（`tts_enhance`：text/instruction/volume/rate/pitch/language_hints）、`get_subagent_system_prompt()`、`call_api()`、`validate_params/sanitize_params`、`create_voice`（克隆/设计分支）、`list_voice`、`delete_voice`。
-- `_extract_model_from_voice_id()`：从复刻音色 ID 解析 `flash/plus`，解决 model 版本自动匹配。
+- `providers/_bailian_client.py`：只负责百炼 HTTP 传输层——业务空间端点模板、Bearer 请求头、Data URL 校验与脱敏、音色定制接口请求；不包含模型能力或参数规则。
+- `providers/_bailian_speech_synthesizer.py`：百炼 SpeechSynthesizer 公共基类，承载工具 schema、参数校验/清洗、`instruction` 计数规则、语音合成与音色管理公共流程。
+
+具体模型通过声明式开关与钩子表达差异：
+
+- 能力开关：`SUPPORTS_VOICE_DESIGN`、`SUPPORTS_CLONE_LANGUAGE_HINTS`、`SUPPORTS_CLONE_PREPROCESS`、`SUPPORTS_CLONE_MAX_PROMPT_AUDIO_LENGTH`、`SUPPORTS_AIGC_TAG`；关闭项在 UI/后端统一过滤，不向 API 发送。
+- 模型解析钩子：`_resolve_synthesis_model()` / `_resolve_target_model()` / `_extract_model_from_voice_id()` 默认按 `flash/plus` 后缀拼装模型；固定单模型可整体覆写。
+- 工具/请求扩展钩子：`_instruction_tool_description()`、`_extra_tool_properties()`、`_validate_extra_params()`、`_sanitize_extra_params()`、`_add_synthesis_extras()`；子类只声明模型专属字段。
 - `instruction` 长度治理：覆写基类 `_count_text_chars()` 以匹配百炼口径（汉字按 2 字符，标点、字母、数字、假名、谚文等按 1 字符）；`instruction` 超过 100 字符时 `validate_params` 拒绝并让 SubAgent 重试，`sanitize_params` / `call_api` 兜底按加权边界截断（`MAX_INSTRUCTION_CHARS = 100`）。
 - 初始化时对 `entry` 中的 `api_key` 脱敏以避免写入 debug 日志，并检查 `model` 与音色 ID 解析值是否冲突。
 
-具体百炼适配器（如 `bailian_qwen_audio_3_0_tts.py`）往往只有数行，仅声明 `MODEL_NAME` 等差异。
+3.0 / 3.1 仅声明 `MODEL_NAME`；Qwen Audio 4（`bailian_qwen_audio_4_tts.py`）声明固定单模型、无声音设计、复刻三项参数关闭，并将 `language_hints` 扩展为 178 个语言/方言/口音代码、`duration` 加入工具 schema、配置项 `enable_llm_tn` / `speech_mode` / `speaker_prosody` 写入请求 `input`。
 
 ### 5.4 公共基类 `FishAudioAdapter`
 
@@ -294,9 +298,9 @@ Seed TTS 3.0 使用独立的 `X-Api-Key` 鉴权与 `POST /api/v3/text-to-speech/
   - `componentMap`：把 `template_key` / 后端 `ui_component` 约定映射到对应 Vue 组件；显示名直接使用 `/providers` 返回的后端 `display_name`。
   - 按 `template_key` 分组渲染 Tabs，并根据后端 `capabilities.voice_management` / `file_management` 决定是否显示对应管理页；当前组件通过 `<component :is>` 动态装载，并传入 `entries / bridge / template-key`。
 - **组件组织**：
-  - `components/common/`：跨供应商共享组件（`bailian_speech_synthesizer.js` 复刻/设计两模式（复刻音频经浏览器编码为 Data URL 提交）、`voice_preview_modal.js` 预览模态框、`delete_confirm_modal.js` 删除确认）。
+  - `components/common/`：跨供应商共享组件（`voice_creation_manager.js` 为通用音色复刻/设计管理基组件，按 `providerConfig` 能力开关渲染；`bailian_speech_synthesizer.js` 为百炼系薄包装；`voice_preview_modal.js` 预览模态框、`delete_confirm_modal.js` 删除确认）。
   - `components/*.js`：各供应商自定义组件，通过 `componentMap` 注册；例如 `volcengine_seed_tts_3_0.js` 实现复刻、单音色查询、试听与官方资源入口，不再使用散落的 `providerConfig` 作为能力来源。
-  - `composables/`：`useAudioManager`（全局音频单例/音量）、`useTextValidator`（汉字=2 字符计数与校验）、`useClipboard`、`useToast`。
+  - `composables/`：`useAudioManager`（全局音频单例/音量）、`useTextValidator`（汉字=2 字符计数与校验）、`voiceCreation`（复刻音频校验/编码与审核状态轮询）、`useClipboard`、`useToast`。
 - 样式集中在 `style.css`；前端无构建步骤、也没有 ESLint 配置，无需 npm 工具链。
 - **可配置背景图**：管理页支持通过配置项 `page_background`（file 类型）上传单张背景图；后端 `/<plugin>/page-background` 路由将图片读取为 base64 Data URL 返回（避免二进制穿桥与跨域/外链），前端 `applyPageBackground()` 仅在 `data_url` 非空时渲染 `#page-bg` 固定背景层，并按 `page_background_opacity` / `page_background_blur` 应用不透明度与模糊。内容卡片与表单字段均改为半透明磨砂，使背景透出。
 - **浮层架构（模态 / Toast / 音量条）**：全局音量条与全部模态遮罩、通知 toast 均以 `<Teleport to="body">` 挂载到 body 下（fixed + `100vw/100vh`）。页面级淡入动画使用 `animation-fill-mode: both`，结束后会在祖先元素上留下两类持久副作用——合成器变换（computed transform 为单位矩阵而非 `none`，成为 `position: fixed` 后代的包含块）与合成层（即层叠上下文，锁死子树内 z-index）；Teleport 到 body 是免疫这两类副作用的稳健架构，新增浮层时应遵循。

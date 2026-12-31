@@ -53,7 +53,8 @@ astrbot_plugin_tts_enhancer/
 ├── providers/
 │   ├── __init__.py              # ProviderFactory（自動検出）
 │   ├── base.py                  # TTSProviderAdapter 抽象基底クラス
-│   ├── _bailian_speech_synthesizer.py  # Bailian 共通基底（アンダースコア接頭辞、検出対象外）
+│   ├── _bailian_client.py       # Bailian HTTP 転送層（エンドポイント / 認証 / Data URL 検証）
+│   ├── _bailian_speech_synthesizer.py  # Bailian SpeechSynthesizer 共通基底（能力スイッチ / フック）
 │   ├── _fish_audio.py          # Fish Audio 共通基底（S2 / Drama 3 のリクエスト層を共有）
 │   ├── <vendor>_<model>.py      # 具体アダプター（すなわち template_key）
 │   ├── utils/{http,audio}.py    # 共通 HTTP / 音声ユーティリティ
@@ -234,7 +235,7 @@ import MyProvider from './components/my_provider.js';
 
 ### 7.3 共通コンポーネントとカスタム UI の例
 
-Bailian 系プロバイダーは `components/common/bailian_speech_synthesizer.js` を再利用し、薄いラッパーはプロバイダー固有の違いだけを実装します。共通コンポーネントはクローン / デザインの 2 モード（クローン音声はブラウザで Data URL にエンコードして直接送信）、試聴、一覧、削除、および `voice_preview_modal` / `delete_confirm_modal`（サンドボックス下で `confirm()` の代替）をカプセル化済みです。
+Bailian 系プロバイダーは `components/common/bailian_speech_synthesizer.js`（既定設定を注入する薄いラッパー）を再利用します。汎用実装は `components/common/voice_creation_manager.js` にあり、`providerConfig` のスイッチでデザインタブ、クローン言語ヒント、前処理、最大参照音声長、モデル選択を制御します。音声の検証 / エンコードと審査状態ポーリングは `composables/voiceCreation.js` に抽出済みです。薄いラッパーはプロバイダー固有の違いだけを実装します。共通コンポーネントはクローン / デザインの 2 モード（クローン音声はブラウザで Data URL にエンコードして直接送信）、試聴、一覧、削除、および `voice_preview_modal` / `delete_confirm_modal`（サンドボックス下で `confirm()` の代替）をカプセル化済みです。
 
 Seed TTS 3.0 は一覧 / 削除を提供しないため、Bailian 系の共通 UI をそのまま使わず、`volcengine_seed_tts_3_0.js` にクローン / 単一音色の照会 / プレビュー専用のカスタム UI を実装しています。公式音色リストと音色デザインコンソールへのリンクもこのコンポーネントが提供します。
 

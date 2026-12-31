@@ -219,16 +219,20 @@ flowchart TD
 
 ### 5.3 共通基底クラス `BailianSpeechSynthesizerAdapter`
 
-Bailian 系アダプターが共有する基底（`providers/_bailian_speech_synthesizer.py`、自動検出を避けるためアンダースコア接頭辞）：
+Bailian 系アダプターは 2 層に分かれます（いずれも自動検出を避けるためアンダースコア接頭辞）：
 
-- Alibaba Cloud Bailian の SpeechSynthesizer エンドポイント、Bearer 認証、リクエスト / レスポンス処理、音声ダウンロードをカプセル化。
-- `MODEL_NAME`（例：`qwen-audio-3.0-tts`、`cosyvoice-v3.5`）と `VALID_LANGS` によって駆動され、サブクラスはこの 2 つとわずかな差異を宣言するだけで接続できます。
-- `get_tool_schema()`（`tts_enhance`：text/instruction/volume/rate/pitch/language_hints）、`get_subagent_system_prompt()`、`call_api()`、`validate_params/sanitize_params`、`create_voice`（クローン / デザイン分岐）、`list_voice`、`delete_voice` を実装。
-- `_extract_model_from_voice_id()`：クローン音色 ID から `flash/plus` を解析し、モデルのバージョン自動一致を実現。
-- `instruction` の長さ制御：Bailian の計数規則（漢字は 2 文字、句読点・英数字・仮名・ハングルなどは 1 文字）に合わせて基底の `_count_text_chars()` をオーバーライド。`instruction` が 100 文字を超える場合は `validate_params` で拒否して SubAgent に再試行させ、`sanitize_params` / `call_api` では加重境界でフォールバック的に切り詰めます（`MAX_INSTRUCTION_CHARS = 100`）。
-- 初期化時に `entry` 内の `api_key` をマスキングして debug ログへの書き込みを防ぎ、`model` と音色 ID から解析した値が矛盾していないかをチェック。
+- `providers/_bailian_client.py`：Bailian の HTTP 転送層のみを担当（業務空間エンドポイント、Bearer ヘッダー、Data URL の検証・マスク、音色カスタマイズ API 呼び出し）。モデル能力やパラメータ規則は持ちません。
+- `providers/_bailian_speech_synthesizer.py`：SpeechSynthesizer 共通基底。ツールスキーマ、検証 / 清洗、`instruction` 計数、音声合成、音色管理の共通フローを担当。
 
-具体的な Bailian アダプター（例 `bailian_qwen_audio_3_0_tts.py`）は数行程度で、`MODEL_NAME` などの差異のみを宣言します。
+モデル差分は宣言的なスイッチとフックで表現します：
+
+- 能力スイッチ：`SUPPORTS_VOICE_DESIGN`、`SUPPORTS_CLONE_LANGUAGE_HINTS`、`SUPPORTS_CLONE_PREPROCESS`、`SUPPORTS_CLONE_MAX_PROMPT_AUDIO_LENGTH`、`SUPPORTS_AIGC_TAG`。無効な項目は UI / バックエンドで除外され、API へ送信されません。
+- モデル解決フック：`_resolve_synthesis_model()` / `_resolve_target_model()` / `_extract_model_from_voice_id()` は既定で `flash/plus` を結合。固定単一モデルは上書きします。
+- ツール / リクエスト拡張フック：`_instruction_tool_description()`、`_extra_tool_properties()`、`_validate_extra_params()`、`_sanitize_extra_params()`、`_add_synthesis_extras()`。
+- `instruction` の長さ制御：Bailian の計数規則（漢字 2 文字、句読点・英数字・仮名・ハングルなど 1 文字）に合わせて `_count_text_chars()` をオーバーライド。100 文字超は `validate_params` で拒否して SubAgent に再試行させ、`sanitize_params` / `call_api` では加重境界で切り詰めます（`MAX_INSTRUCTION_CHARS = 100`）。
+- 初期化時に `entry` 内の `api_key` をマスキングし、`model` と音色 ID 解析値の矛盾をチェック。
+
+3.0 / 3.1 は `MODEL_NAME` のみを宣言します。Qwen Audio 4（`bailian_qwen_audio_4_tts.py`）は固定単一モデル、デザイン非対応、クローン 3 引数無効、178 個の言語・方言・アクセントコード、ツールの `duration`、設定 `enable_llm_tn` / `speech_mode` / `speaker_prosody` を宣言します。
 
 ### 5.4 共通基底クラス `FishAudioAdapter`
 
@@ -297,7 +301,7 @@ Fish Audio 系アダプターが共有する基底（`providers/_fish_audio.py`�
   - `componentMap`：`template_key` を対応する Vue コンポーネントにマッピング。タブの表示名は `GET /providers` が返す `display_name`（アダプターの `DISPLAY_NAME`）を使い、フロントエンドでハードコードしません。`ui_component` は対応コンポーネントの識別子（規約上 `template_key` と同値）です。
   - `template_key` ごとにタブをグループ表示し、現在のコンポーネントは `<component :is>` で動的にロード。タブの表示可否は `GET /providers` の `capabilities.voice_management` で判定します。`entries / bridge / template-key` を渡します。
 - **コンポーネント構成**：
-  - `components/common/`：プロバイダー間で共有するコンポーネント（`bailian_speech_synthesizer.js` はクローン / デザインの 2 モード（クローン音声はブラウザで Data URL にエンコードして送信）、`voice_preview_modal.js` はプレビューモーダル、`delete_confirm_modal.js` は削除確認）。
+  - `components/common/`：プロバイダー間で共有するコンポーネント（`voice_creation_manager.js` は `providerConfig` の能力スイッチで描画する汎用クローン / デザイン管理基底、`bailian_speech_synthesizer.js` は薄い Bailian ラッパー、`voice_preview_modal.js` はプレビューモーダル、`delete_confirm_modal.js` は削除確認）。
   - `components/*.js`：各プロバイダーの薄いラッパー、または専用のカスタムコンポーネント。必要に応じて common コンポーネントを参照し、`componentMap` に登録します。例として `volcengine_seed_tts_3_0.js` は Seed TTS 3.0 のクローン / 単一音色の照会 / プレビューを実装し、公式音色リストと音色デザインコンソールへのリンクを提供します。
   - `composables/`：`useAudioManager`（グローバル音声シングルトン / 音量）、`useTextValidator`（漢字 = 2 文字のカウントと検証）、`useClipboard`、`useToast`。
 - スタイルは `style.css` に集約；フロントエンドにはビルド手順も ESLint 設定もないため、npm ツールチェーンは不要です。

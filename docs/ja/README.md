@@ -61,7 +61,8 @@ SubAgent は合成時に**このドキュメントを動的に読み取り**、�
 
 プラグインは、**再利用可能なフロントエンドコンポーネント**（`components/common/`）を提供し、ボイス管理の標準的な操作フローをカプセル化しています：
 
-- `bailian_speech_synthesizer.js` – ボイスクローン / サウンドデザインの 2 モード、試聴、一覧、削除
+- `voice_creation_manager.js` – 能力スイッチで描画する汎用クローン / サウンドデザイン管理基底、試聴、一覧、削除
+- `bailian_speech_synthesizer.js` – Bailian 既定設定を注入する薄いラッパー
 - `voice_preview_modal.js` – ボイスプレビューのモーダル。試聴と保持 / 削除に対応
 - `delete_confirm_modal.js` – 削除確認モーダル。サンドボックス環境で `confirm()` がブロックされるのを回避
 - `volcengine_seed_tts_3_0.js` – Seed TTS 3.0 の手動クローン、単一音色のステータス照会、スロット課金の説明、公式リソースへのリンク
@@ -97,6 +98,7 @@ SubAgent は合成時に**このドキュメントを動的に読み取り**、�
 |---|---|---|---|---|---|---|---|---|
 | **Bailian Qwen Audio 3.0 TTS** | Flash / Plus | 豊富なタグ + 自然言語指示 | ✅ | ✅ | ✅ | 21 種 | 16 種 | ✅ |
 | **Bailian Qwen Audio 3.1 TTS** | Flash / Plus | 豊富なタグ + 自然言語指示 | ✅ | ✅ | ✅ | 21 種 | 16 種 | ✅ |
+| **Bailian Qwen Audio 4 TTS** | qwen-audio-4-tts（固定） | 制御 23 + 豊富なタグ 7 + `<strong>` 強調 + 自然言語指示 | ✅ | ✅ | ❌ | 24 方言 + 7 アクセント | 178 の言語・方言・アクセントコード | ✅ |
 | **Bailian CosyVoice v3.5** | Flash / Plus | 自然言語指示 | ❌ | ✅ | ✅ | 17 種 | 11 種 | ✅ |
 | **MiniMax Speech 2.8** | HD / Turbo | テキスト内の間投詞 | ✅ | ✅ | ✅ | 広東語 | 39 種 | ✅ |
 | **Bailian MiniMax Speech 2.8** | HD / Turbo | テキスト内の間投詞 | ✅ | ✅ | ✅ | 広東語 | 39 種 | ✅ |
@@ -114,7 +116,7 @@ SubAgent は合成時に**このドキュメントを動的に読み取り**、�
 
 > StepFun のクローン音色は**読み取り専用プレビュー**です（公式プレイグラウンドでクローンすると自動的に一覧表示）。音色デザインは公式スタジオで行い、プラグイン内では書き込み操作を行いません。
 
-> 百錬系 TTS（Qwen Audio 3.0 / 3.1、CosyVoice v3.5）の `instruction` は **100 文字**が上限です。漢字（簡体字、繁体字、日本語の漢字、韓国語の漢字）は 2 文字、句読点・英数字・仮名・ハングルなどは 1 文字として数えます。SubAgent が生成した上限超過の指示は検証で拒否されて短縮を求められ、フォールバック経路では加重境界で切り詰めてから送信するため、上限超過の内容がサーバーに送られることはありません。
+> 百錬系 TTS（Qwen Audio 3.0 / 3.1 / 4、CosyVoice v3.5）の `instruction` は **100 文字**が上限です。漢字（簡体字、繁体字、日本語の漢字、韓国語の漢字）は 2 文字、句読点・英数字・仮名・ハングルなどは 1 文字として数えます。SubAgent が生成した上限超過の指示は検証で拒否されて短縮を求められ、フォールバック経路では加重境界で切り詰めてから送信するため、上限超過の内容がサーバーに送られることはありません。Qwen Audio 4 では方言・アクセントを `language_hints` で指定し、`instruction` は感情・口調・役割・話し方のみに使います。クローンでは `language_hints` / `enable_preprocess` / `max_prompt_audio_length` を送信しません。
 
 > Fish Audio S3 の無料枠 `s3-pro-free` は話速・音量の調整に対応していません。必要に応じて `s3-pro` を選択してください。
 
@@ -277,6 +279,8 @@ TTS プロバイダーの追加を歓迎します！主な手順は以下のと�
 - 能力説明書のサンプル：
   - `providers/docs/bailian_qwen_audio_3_0_tts.md`
   - `providers/docs/bailian_qwen_audio_3_1_tts.md`
+  - `providers/docs/bailian_qwen_audio_4_tts.md`
+  - `providers/docs/bailian_qwen_audio_4_tts.md`
   - `providers/docs/bailian_cosyvoice_v3_5.md`
   - `providers/docs/minimax_speech_2_8.md`
   - `providers/docs/mimo_v2_5_tts.md`
