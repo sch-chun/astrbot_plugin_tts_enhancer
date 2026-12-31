@@ -203,9 +203,17 @@
             "description": "Prosody mode",
             "hint": "prosody: prosody enhancement (default), the only mode for system voices; similarity: similarity first, cloned voices only, preserves reference speaking style, tone, and rhythm"
           },
+          "speaker_timbre": {
+            "description": "Timbre reference voice ID",
+            "hint": "Optional; empty uses Voice ID; cloned voices only, must not mix with system voices"
+          },
           "speaker_prosody": {
             "description": "Prosody reference voice ID",
             "hint": "Cloned voices only; another qwen-audio-4-tts cloned voice ID whose speaking style, tone, and rhythm are borrowed (timbre still comes from Voice ID); requires similarity mode; not supported for system voices"
+          },
+          "duration": {
+            "description": "Target duration (s)",
+            "hint": "Optional; range 0-60 s, 0 means unspecified; recommended 0.5–2× natural reading duration"
           },
           "timeout": {
             "description": "Timeout",
@@ -213,6 +221,10 @@
           },
           "format": {
             "description": "Audio format"
+          },
+          "bit_rate": {
+            "description": "Opus bitrate (kbps)",
+            "hint": "Optional; effective only for OPUS, range 6-510, default 32"
           },
           "sample_rate": {
             "description": "Sample rate",

@@ -389,11 +389,23 @@
             "default": "prosody",
             "hint": "prosody：韵律美化（默认），系统音色仅支持此模式；similarity：相似度优先，仅适用于复刻音色，尽量保留参考音频的说话风格、语调和节奏"
           },
+          "speaker_timbre": {
+            "description": "音色参考音色 ID",
+            "type": "string",
+            "default": "",
+            "hint": "可选；留空沿用音色 ID；仅复刻音色可用，不能与系统音色混用"
+          },
           "speaker_prosody": {
             "description": "韵律参考音色 ID",
             "type": "string",
             "default": "",
             "hint": "仅复刻音色可用；填写另一个 qwen-audio-4-tts 复刻音色 ID 以借用其说话风格、语调和节奏，音色仍由「音色 ID」决定；需将韵律模式设为 similarity，系统音色不支持"
+          },
+          "duration": {
+            "description": "目标时长（秒）",
+            "type": "float",
+            "default": 0,
+            "hint": "可选；范围 0-60 秒，0 表示不指定；建议设为自然朗读时长的 0.5~2 倍"
           },
           "timeout": {
             "description": "超时时间",
@@ -411,6 +423,15 @@
               "pcm",
               "opus"
             ]
+          },
+          "bit_rate": {
+            "description": "Opus 码率（kbps）",
+            "type": "int",
+            "default": 32,
+            "condition": {
+              "format": "opus"
+            },
+            "hint": "可选；仅 OPUS 格式生效，范围 6-510，默认 32"
           },
           "sample_rate": {
             "description": "采样率",

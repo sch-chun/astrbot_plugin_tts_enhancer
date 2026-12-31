@@ -267,6 +267,109 @@ class TestCallApiPayload:
         assert "speaker_prosody" not in payload_input
         assert "speaker_timbre" not in payload_input
 
+    async def test_explicit_speaker_timbre_with_similarity(self, monkeypatch):
+        client = self._install(monkeypatch)
+        voice = "qwen-audio-4-tts-prefixa-abc123"
+        timbre = "qwen-audio-4-tts-prefixb-def456"
+        prosody = "qwen-audio-4-tts-prefixc-ghi789"
+        await _adapter().call_api(
+            text="你好",
+            raw_params={"text": "你好"},
+            config=self._config(
+                voice=voice,
+                speech_mode="similarity",
+                speaker_timbre=timbre,
+                speaker_prosody=prosody,
+            ),
+        )
+        payload_input = client.last_post["json"]["input"]
+        assert payload_input["speaker_timbre"] == timbre
+        assert payload_input["speaker_prosody"] == prosody
+        assert payload_input["speech_mode"] == "similarity"
+
+    async def test_explicit_speaker_timbre_sent_in_prosody_mode(self, monkeypatch):
+        client = self._install(monkeypatch)
+        timbre = "qwen-audio-4-tts-prefixb-def456"
+        await _adapter().call_api(
+            text="你好",
+            raw_params={"text": "你好"},
+            config=self._config(
+                voice="qwen-audio-4-tts-prefixa-abc123",
+                speech_mode="prosody",
+                speaker_timbre=timbre,
+            ),
+        )
+        payload_input = client.last_post["json"]["input"]
+        assert payload_input["speaker_timbre"] == timbre
+        assert "speech_mode" not in payload_input
+
+    async def test_system_voice_ignores_speaker_timbre(self, monkeypatch):
+        client = self._install(monkeypatch)
+        await _adapter().call_api(
+            text="你好",
+            raw_params={"text": "你好"},
+            config=self._config(
+                voice="longanhuan_v4",
+                speaker_timbre="qwen-audio-4-tts-prefixb-def456",
+            ),
+        )
+        assert "speaker_timbre" not in client.last_post["json"]["input"]
+
+    async def test_duration_config_fallback_and_tool_override(self, monkeypatch):
+        client = self._install(monkeypatch)
+        await _adapter().call_api(
+            text="你好",
+            raw_params={"text": "你好"},
+            config=self._config(duration=8.5),
+        )
+        assert client.last_post["json"]["input"]["duration"] == 8.5
+
+        await _adapter().call_api(
+            text="你好",
+            raw_params={"text": "你好", "duration": 5.5},
+            config=self._config(duration=8.5),
+        )
+        assert client.last_post["json"]["input"]["duration"] == 5.5
+
+        await _adapter().call_api(
+            text="你好",
+            raw_params={"text": "你好"},
+            config=self._config(duration=0),
+        )
+        assert "duration" not in client.last_post["json"]["input"]
+
+    async def test_opus_bit_rate_payload(self, monkeypatch):
+        client = self._install(monkeypatch)
+        await _adapter().call_api(
+            text="你好",
+            raw_params={"text": "你好"},
+            config=self._config(format="opus", sample_rate=48000, bit_rate=128),
+        )
+        assert client.last_post["json"]["input"]["bit_rate"] == 128
+
+        await _adapter().call_api(
+            text="你好",
+            raw_params={"text": "你好"},
+            config=self._config(format="opus", sample_rate=48000),
+        )
+        assert client.last_post["json"]["input"]["bit_rate"] == 32
+
+        await _adapter().call_api(
+            text="你好",
+            raw_params={"text": "你好"},
+            config=self._config(format="opus", sample_rate=48000, bit_rate=999),
+        )
+        assert client.last_post["json"]["input"]["bit_rate"] == 32
+
+    async def test_wav_omits_bit_rate(self, monkeypatch):
+        client = self._install(monkeypatch)
+        await _adapter().call_api(
+            text="你好",
+            raw_params={"text": "你好"},
+            config=self._config(format="wav"),
+        )
+        assert "bit_rate" not in client.last_post["json"]["input"]
+
 
 class TestCreateVoice:
     @staticmethod
@@ -376,7 +479,12 @@ class TestConfSchemaAndFiles:
         assert items["voice"]["default"] == "longanhuan_v4"
         assert items["enable_llm_tn"]["default"] is True
         assert items["speech_mode"]["options"] == ["prosody", "similarity"]
+        assert items["speaker_timbre"]["default"] == ""
+        assert "可选" in items["speaker_timbre"]["hint"]
         assert items["speaker_prosody"]["default"] == ""
+        assert items["duration"]["default"] == 0
+        assert items["bit_rate"]["default"] == 32
+        assert items["bit_rate"]["condition"] == {"format": "opus"}
 
     def test_frontend_component_and_app_mapping_exist(self):
         root = Path(__file__).parents[1]

@@ -219,6 +219,9 @@ class BailianQwenAudio4TTSAdapter(BailianSpeechSynthesizerAdapter):
 
     SPEECH_MODES = ("prosody", "similarity")
     DURATION_MAX = 60.0
+    BIT_RATE_MIN = 6
+    BIT_RATE_MAX = 510
+    BIT_RATE_DEFAULT = 32
 
     def _extract_model_from_voice_id(self, voice_id: str) -> str | None:
         """Qwen Audio 4 为固定单模型，不解析 flash/plus 后缀。"""
@@ -280,6 +283,44 @@ class BailianQwenAudio4TTSAdapter(BailianSpeechSynthesizerAdapter):
         if duration > 0:
             sanitized["duration"] = duration
 
+    def _resolve_duration(
+        self, raw_params: dict[str, Any], config: dict[str, Any]
+    ) -> float | None:
+        """工具参数优先，其次读取配置中的 duration；0 / 非法值忽略。"""
+        raw_duration = raw_params.get("duration")
+        if raw_duration is not None:
+            parsed = self._as_float(raw_duration)
+            if parsed is not None and 0 < parsed <= self.DURATION_MAX:
+                return parsed
+            if raw_duration not in (0, "0"):
+                logger.warning(f"忽略非法的 duration 参数: {raw_duration}")
+
+        cfg_duration = config.get("duration")
+        if cfg_duration not in (None, "", 0, 0.0, "0"):
+            parsed = self._as_float(cfg_duration)
+            if parsed is not None and 0 < parsed <= self.DURATION_MAX:
+                return parsed
+            logger.warning(
+                f"{self.template_key} 忽略非法的 duration 配置: {cfg_duration}"
+            )
+        return None
+
+    def _add_bit_rate(
+        self, input_payload: dict[str, Any], config: dict[str, Any]
+    ) -> None:
+        if input_payload.get("format") != "opus":
+            return
+        raw_rate = config.get("bit_rate", self.BIT_RATE_DEFAULT)
+        rate = self._as_int(raw_rate)
+        if rate is None or not (self.BIT_RATE_MIN <= rate <= self.BIT_RATE_MAX):
+            logger.warning(
+                f"{self.template_key} bit_rate={raw_rate!r} 不在 "
+                f"{self.BIT_RATE_MIN}-{self.BIT_RATE_MAX}，回退到 "
+                f"{self.BIT_RATE_DEFAULT}"
+            )
+            rate = self.BIT_RATE_DEFAULT
+        input_payload["bit_rate"] = rate
+
     def _add_synthesis_extras(
         self,
         input_payload: dict[str, Any],
@@ -287,11 +328,11 @@ class BailianQwenAudio4TTSAdapter(BailianSpeechSynthesizerAdapter):
         config: dict[str, Any],
         voice: str,
     ) -> None:
-        duration = self._as_float(raw_params.get("duration"))
-        if duration is not None and 0 < duration <= self.DURATION_MAX:
+        duration = self._resolve_duration(raw_params, config)
+        if duration is not None:
             input_payload["duration"] = duration
-        elif raw_params.get("duration") not in (None, 0, "0"):
-            logger.warning(f"忽略非法的 duration 参数: {raw_params.get('duration')}")
+
+        self._add_bit_rate(input_payload, config)
 
         enable_llm_tn = self._as_bool(config.get("enable_llm_tn", True))
         if enable_llm_tn is None:
@@ -307,7 +348,8 @@ class BailianQwenAudio4TTSAdapter(BailianSpeechSynthesizerAdapter):
             )
             mode = "prosody"
 
-        # 官方文档：similarity 与 speaker_prosody 仅限复刻音色，系统音色仅支持 prosody。
+        # 官方文档：speaker_timbre / speaker_prosody 仅限复刻音色之间组合，
+        # 不能与系统音色混用；similarity 与 speaker_prosody 同样仅限复刻音色。
         is_cloned_voice = voice.startswith(f"{self.MODEL_NAME}-")
         if mode == "similarity" and not is_cloned_voice:
             logger.warning(
@@ -315,6 +357,14 @@ class BailianQwenAudio4TTSAdapter(BailianSpeechSynthesizerAdapter):
                 "系统音色已回退 prosody"
             )
             mode = "prosody"
+
+        speaker_timbre = str(config.get("speaker_timbre", "") or "").strip()
+        if speaker_timbre and not is_cloned_voice:
+            logger.warning(
+                f"{self.template_key} speaker_timbre 仅适用于复刻音色，"
+                "系统音色已忽略该配置"
+            )
+            speaker_timbre = ""
 
         speaker_prosody = str(config.get("speaker_prosody", "") or "").strip()
         if speaker_prosody:
@@ -324,8 +374,13 @@ class BailianQwenAudio4TTSAdapter(BailianSpeechSynthesizerAdapter):
                     "similarity，已忽略 speaker_prosody"
                 )
             else:
-                input_payload["speaker_timbre"] = voice
+                # 省略 speaker_timbre 时沿用 voice；与 speaker_prosody 联用时按官方示例显式写出。
+                input_payload["speaker_timbre"] = speaker_timbre or voice
                 input_payload["speaker_prosody"] = speaker_prosody
                 input_payload["speech_mode"] = "similarity"
         elif mode == "similarity":
+            if speaker_timbre:
+                input_payload["speaker_timbre"] = speaker_timbre
             input_payload["speech_mode"] = "similarity"
+        elif speaker_timbre:
+            input_payload["speaker_timbre"] = speaker_timbre
