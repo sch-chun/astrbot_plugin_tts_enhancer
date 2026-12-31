@@ -5,6 +5,7 @@ const { createApp, ref, shallowRef, computed, watch, onMounted, onUnmounted, rea
 // 以及 useAudioManager 的模块级单例（同一个 volume / 播放实例 / 播放标识）。
 import BailianQwenAudio3_0 from './components/bailian_qwen_audio_3_0_tts.js';
 import BailianQwenAudio3_1 from './components/bailian_qwen_audio_3_1_tts.js';
+import BailianQwenAudio4 from './components/bailian_qwen_audio_4_tts.js';
 import BailianCosyvoiceV3_5 from './components/bailian_cosyvoice_v3_5.js';
 import MinimaxSpeech2_8 from './components/minimax_speech_2_8.js';
 import BailianMinimaxSpeech2_8 from './components/bailian_minimax_speech_2_8.js';
@@ -152,6 +153,7 @@ const app = createApp({
         const componentMap = {
             'bailian_qwen_audio_3_0_tts': BailianQwenAudio3_0,
             'bailian_qwen_audio_3_1_tts': BailianQwenAudio3_1,
+            'bailian_qwen_audio_4_tts': BailianQwenAudio4,
             'bailian_cosyvoice_v3_5': BailianCosyvoiceV3_5,
             'minimax_speech_2_8': MinimaxSpeech2_8,
             'bailian_minimax_speech_2_8': BailianMinimaxSpeech2_8,

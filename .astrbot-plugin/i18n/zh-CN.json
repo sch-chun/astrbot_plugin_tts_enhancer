@@ -171,6 +171,70 @@
             "hint": "设置 AIGC 隐性标识中的 PropagateID 字段，用于唯一标识一次具体的传播行为。仅在 AIGC 隐性标识开启时生效。留空则使用默认值：本次语音合成请求 Request ID；pcm 格式不支持"
           }
         },
+        "bailian_qwen_audio_4_tts": {
+          "hint": "支持指定时长、重音标记与扩展语言/方言/口音",
+          "name": "百炼 Qwen Audio 4 TTS",
+          "display_name": {
+            "description": "显示名称",
+            "hint": "此供应商配置的显示名称（用于区分多个相同类型的供应商）"
+          },
+          "priority": {
+            "description": "优先级",
+            "hint": "数字越小越优先"
+          },
+          "persona_id": {
+            "description": "绑定人格",
+            "hint": "仅在该人格下使用；留空表示作为通用兜底音色"
+          },
+          "api_key": {
+            "description": "API Key"
+          },
+          "workspace_id": {
+            "description": "Workspace ID"
+          },
+          "voice": {
+            "description": "音色 ID"
+          },
+          "enable_llm_tn": {
+            "description": "智能文本规范化",
+            "hint": "开启时由大模型根据上下文判断数字、单位等的读法，首包返回时间会延长；关闭后使用基础规则，可缩短首包返回时间"
+          },
+          "speech_mode": {
+            "description": "韵律模式",
+            "hint": "prosody：韵律美化（默认），系统音色仅支持此模式；similarity：相似度优先，仅适用于复刻音色，尽量保留参考音频的说话风格、语调和节奏"
+          },
+          "speaker_prosody": {
+            "description": "韵律参考音色 ID",
+            "hint": "仅复刻音色可用；填写另一个 qwen-audio-4-tts 复刻音色 ID 以借用其说话风格、语调和节奏，音色仍由「音色 ID」决定；需将韵律模式设为 similarity，系统音色不支持"
+          },
+          "timeout": {
+            "description": "超时时间",
+            "hint": "单位：秒。合成较长文本时可能需要增加此值。调用超时与下载超时共用此值"
+          },
+          "format": {
+            "description": "音频格式"
+          },
+          "sample_rate": {
+            "description": "采样率",
+            "hint": "WAV/MP3/PCM 支持全部档位；OPUS 格式仅支持 8000/12000/16000/24000/48000，其他档位后端会自动回退到 24000"
+          },
+          "seed": {
+            "description": "随机种子",
+            "hint": "若设置为 [0, 65535] 之内的数字，则会固定种子，在模型版本、文本、音色及其他参数均相同的前提下，每次生成的音频都相同；若设置在该范围之外，则会随机生成种子"
+          },
+          "enable_aigc_tag": {
+            "description": "AIGC 隐性标识",
+            "hint": "开启时，会将隐性标识嵌入到支持格式（wav/mp3/opus）的音频中；pcm 格式不支持，选择 pcm 时设置无效"
+          },
+          "aigc_propagator": {
+            "description": "传播者标识",
+            "hint": "设置 AIGC 隐性标识中的 ContentPropagator 字段，用于标识内容的传播者。仅在 AIGC 隐性标识开启时生效。留空则使用默认值：阿里云UID；pcm 格式不支持"
+          },
+          "aigc_propagate_id": {
+            "description": "传播行为 ID",
+            "hint": "设置 AIGC 隐性标识中的 PropagateID 字段，用于唯一标识一次具体的传播行为。仅在 AIGC 隐性标识开启时生效。留空则使用默认值：本次语音合成请求 Request ID；pcm 格式不支持"
+          }
+        },
         "bailian_cosyvoice_v3_5": {
           "hint": "不支持情感标签，支持指令控制",
           "name": "百炼 CosyVoice 3.5",

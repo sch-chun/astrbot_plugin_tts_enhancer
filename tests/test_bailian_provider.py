@@ -791,7 +791,7 @@ class TestCallApiInstructionClamp:
 
 
 class TestBailianConfSchema:
-    """三个百炼模板的采样率与 AIGC 配置。"""
+    """四个百炼模板的采样率与 AIGC 配置。"""
 
     @staticmethod
     def _items(template: str) -> dict:
@@ -806,6 +806,7 @@ class TestBailianConfSchema:
         [
             "bailian_qwen_audio_3_0_tts",
             "bailian_qwen_audio_3_1_tts",
+            "bailian_qwen_audio_4_tts",
             "bailian_cosyvoice_v3_5",
         ],
     )
@@ -820,14 +821,24 @@ class TestBailianConfSchema:
         assert not [key for key in items if "aigc" in key]
 
     @pytest.mark.parametrize(
-        "template", ["bailian_qwen_audio_3_0_tts", "bailian_qwen_audio_3_1_tts"]
+        "template",
+        [
+            "bailian_qwen_audio_3_0_tts",
+            "bailian_qwen_audio_3_1_tts",
+            "bailian_qwen_audio_4_tts",
+        ],
     )
     def test_aigc_hint_states_pcm_unsupported(self, template):
         items = self._items(template)
         assert "pcm" in items["enable_aigc_tag"]["hint"]
 
     @pytest.mark.parametrize(
-        "template", ["bailian_qwen_audio_3_0_tts", "bailian_qwen_audio_3_1_tts"]
+        "template",
+        [
+            "bailian_qwen_audio_3_0_tts",
+            "bailian_qwen_audio_3_1_tts",
+            "bailian_qwen_audio_4_tts",
+        ],
     )
     def test_aigc_fields_conditioned_on_toggle(self, template):
         items = self._items(template)
@@ -842,6 +853,7 @@ class TestBailianConfigI18n:
     TEMPLATES = [
         "bailian_qwen_audio_3_0_tts",
         "bailian_qwen_audio_3_1_tts",
+        "bailian_qwen_audio_4_tts",
         "bailian_cosyvoice_v3_5",
     ]
 
@@ -882,7 +894,11 @@ class TestBailianConfigI18n:
 
     @pytest.mark.parametrize("lang", LANGS)
     def test_aigc_i18n_hint_mentions_pcm(self, lang):
-        for template in self.TEMPLATES[:2]:
+        for template in (
+            "bailian_qwen_audio_3_0_tts",
+            "bailian_qwen_audio_3_1_tts",
+            "bailian_qwen_audio_4_tts",
+        ):
             i18n_items = self._i18n_template(lang, template)
             for field in ("enable_aigc_tag", "aigc_propagator", "aigc_propagate_id"):
                 assert "pcm" in i18n_items[field]["hint"].lower(), (
