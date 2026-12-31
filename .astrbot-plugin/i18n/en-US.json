@@ -217,7 +217,7 @@
           },
           "speaker_prosody": {
             "description": "Prosody reference voice ID",
-            "hint": "Cloned voices only; another qwen-audio-4-tts cloned voice ID whose speaking style, tone, and rhythm are borrowed (timbre still comes from Voice ID); requires similarity mode; not supported for system voices"
+            "hint": "Optional; cloned voice ID controlling speaking style, tone, and rhythm; omit to not send and use Voice ID prosody; cloned voices only, must not mix with system voices"
           },
           "timeout": {
             "description": "Timeout",

@@ -417,7 +417,7 @@
             "description": "韵律参考音色 ID",
             "type": "string",
             "default": "",
-            "hint": "仅复刻音色可用；填写另一个 qwen-audio-4-tts 复刻音色 ID 以借用其说话风格、语调和节奏，音色仍由「音色 ID」决定；需将韵律模式设为 similarity，系统音色不支持"
+            "hint": "可选；用于控制说话风格、语调和节奏的复刻音色 ID，省略时不传并沿用音色 ID 的韵律；仅限复刻音色之间组合，不能与系统音色混用"
           },
           "timeout": {
             "description": "超时时间",

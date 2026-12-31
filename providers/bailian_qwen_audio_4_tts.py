@@ -336,18 +336,19 @@ class BailianQwenAudio4TTSAdapter(BailianSpeechSynthesizerAdapter):
             speaker_timbre = ""
 
         speaker_prosody = str(config.get("speaker_prosody", "") or "").strip()
-        if speaker_prosody:
-            if mode != "similarity":
-                logger.warning(
-                    f"{self.template_key} 配置了 speaker_prosody 但 speech_mode 不是 "
-                    "similarity，已忽略 speaker_prosody"
-                )
-            else:
-                input_payload["speaker_prosody"] = speaker_prosody
-                input_payload["speech_mode"] = "similarity"
-        elif mode == "similarity":
+        if speaker_prosody and not is_cloned_voice:
+            logger.warning(
+                f"{self.template_key} speaker_prosody 仅适用于复刻音色，"
+                "系统音色已忽略该配置"
+            )
+            speaker_prosody = ""
+
+        if mode == "similarity":
             input_payload["speech_mode"] = "similarity"
 
-        # 仅在显式配置时下发；省略时不传，服务端沿用 voice 的音色特征。
+        # speaker_timbre / speaker_prosody 仅在显式配置时下发；省略时不传，
+        # 服务端沿用 voice 的音色特征与韵律。
         if speaker_timbre:
             input_payload["speaker_timbre"] = speaker_timbre
+        if speaker_prosody:
+            input_payload["speaker_prosody"] = speaker_prosody

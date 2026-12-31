@@ -251,21 +251,36 @@ class TestCallApiPayload:
         assert "speaker_timbre" not in payload_input
         assert "speaker_prosody" not in payload_input
 
-    async def test_speaker_prosody_ignored_without_similarity(self, monkeypatch):
+    async def test_speaker_prosody_sent_in_prosody_mode(self, monkeypatch):
         client = self._install(monkeypatch)
+        prosody = "qwen-audio-4-tts-prefixb-def456"
         await _adapter().call_api(
             text="你好",
             raw_params={"text": "你好"},
             config=self._config(
                 voice="qwen-audio-4-tts-prefixa-abc123",
                 speech_mode="prosody",
-                speaker_prosody="qwen-audio-4-tts-prefixb-def456",
+                speaker_prosody=prosody,
             ),
         )
         payload_input = client.last_post["json"]["input"]
         assert "speech_mode" not in payload_input
-        assert "speaker_prosody" not in payload_input
+        assert payload_input["speaker_prosody"] == prosody
         assert "speaker_timbre" not in payload_input
+
+    async def test_system_voice_ignores_speaker_prosody_in_default_mode(
+        self, monkeypatch
+    ):
+        client = self._install(monkeypatch)
+        await _adapter().call_api(
+            text="你好",
+            raw_params={"text": "你好"},
+            config=self._config(
+                voice="longanhuan_v4",
+                speaker_prosody="qwen-audio-4-tts-prefixb-def456",
+            ),
+        )
+        assert "speaker_prosody" not in client.last_post["json"]["input"]
 
     async def test_explicit_speaker_timbre_with_similarity(self, monkeypatch):
         client = self._install(monkeypatch)
@@ -469,6 +484,8 @@ class TestConfSchemaAndFiles:
         assert "可选" in items["speaker_timbre"]["hint"]
         assert "复刻音色" in items["speaker_timbre"]["hint"]
         assert items["speaker_prosody"]["default"] == ""
+        assert "可选" in items["speaker_prosody"]["hint"]
+        assert "similarity" not in items["speaker_prosody"]["hint"]
         assert "duration" not in items
         assert items["bit_rate"]["default"] == 32
         assert items["bit_rate"]["condition"] == {"format": "opus"}
