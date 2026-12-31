@@ -253,6 +253,11 @@ class BailianQwenAudio4TTSAdapter(BailianSpeechSynthesizerAdapter):
         }
 
     def _validate_extra_params(self, params: dict) -> tuple[bool, str]:
+        """校验模型专属参数。
+
+        duration 允许 0-60；其中 0 视同未提供（不报错），会在清洗和构造
+        payload 时被丢弃，不会下发。
+        """
         if "duration" in params and params["duration"] is not None:
             duration = self._as_float(params["duration"])
             if duration is None or not (0 <= duration <= self.DURATION_MAX):
@@ -264,6 +269,7 @@ class BailianQwenAudio4TTSAdapter(BailianSpeechSynthesizerAdapter):
         return True, ""
 
     def _sanitize_extra_params(self, params: dict, sanitized: dict[str, Any]) -> None:
+        """清洗模型专属参数；duration=0 视同未提供，不写入清洗结果。"""
         hints = sanitized.get("language_hints")
         if isinstance(hints, list) and len(hints) > 1:
             logger.warning(
@@ -281,7 +287,7 @@ class BailianQwenAudio4TTSAdapter(BailianSpeechSynthesizerAdapter):
             sanitized["duration"] = duration
 
     def _resolve_duration(self, raw_params: dict[str, Any]) -> float | None:
-        """读取工具参数中的 duration；0 / 非法值忽略。"""
+        """读取工具参数中的 duration；0 视同未提供，非法值忽略。"""
         raw_duration = raw_params.get("duration")
         if raw_duration is None:
             return None
