@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## [Unreleased]
 
+### Added
+
+- **百炼 SpeechSynthesizer 公共 Opus 码率配置**：Qwen Audio 3.0 / 3.1、CosyVoice 3.5、Qwen Audio 4 的配置模板与四语 i18n 统一新增 `bit_rate`（Opus 码率 6-510 kbps，默认 32，仅在 `format=opus` 时显示并下发，非法值回退 32），由 `BailianSpeechSynthesizerAdapter` 基类统一处理。
+- **百炼 Qwen Audio 4 TTS 供应商**（`bailian_qwen_audio_4_tts`，模型固定 `qwen-audio-4-tts`）：新增适配器、配置模板、四语 i18n、前端音色管理组件与能力说明书。支持 178 个语言 / 方言 / 口音 `language_hints` 代码，`instruction` 仅描述情感、语气、角色与表达风格（方言/口音走 `language_hints`）；支持 `<strong>` 重音标记及 23 个控制类、7 个富语言类标签。`tts_enhance` 新增 `duration`（0-60 秒，0/缺省表示不指定，仅由工具参数提供）；配置项新增 `enable_llm_tn`、`speech_mode`、`speaker_timbre`、`speaker_prosody`（`speaker_timbre` / `speaker_prosody` 仅复刻音色可用且仅显式配置时下发，省略时不传并沿用 `voice` 的音色特征与韵律；`speech_mode=similarity` 时写入 `speech_mode`）。该模型不支持声音设计，复刻本期不发送 `language_hints` / `enable_preprocess` / `max_prompt_audio_length`。
+- **回归测试**：新增 `tests/test_bailian_qwen_audio_4_tts.py`，覆盖固定模型、能力开关、工具 schema、`duration` 校验/清洗、配置专属字段、复刻过滤与设计拒绝；同步扩充百炼配置 schema / i18n 用例。
+
 ### Fixed
 
 - **百炼 TTS `instruction` 100 字符上限对齐**：Qwen Audio 3.0 / 3.1、CosyVoice v3.5 共享的 `BailianSpeechSynthesizerAdapter` 按官方口径（汉字含简繁、日文汉字、韩文汉字按 2 字符计，标点、字母、数字、假名、谚文等按 1 字符计）覆写基类 `_count_text_chars()`；`instruction` 超限或非字符串时 `validate_params` 直接拒绝并回灌 SubAgent 精简重试，`sanitize_params` / `call_api` 兜底按加权边界截断；工具 schema 与 6 份百炼能力文档同步写明限制。
@@ -16,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ### Changed
 
+- **百炼前后端基类拆分**：后端将 HTTP 传输层（工作空间端点、Bearer 头、Data URL 校验/脱敏、音色定制 API 请求）拆至 `providers/_bailian_client.py`，`BailianSpeechSynthesizerAdapter` 通过能力开关（设计/复刻参数/AIGC）与模型解析、工具扩展、参数校验/清洗、合成 extras 钩子表达模型差异，3.0 / 3.1 / CosyVoice 行为不变；前端将通用音色管理逻辑抽为 `components/common/voice_creation_manager.js` 与 `composables/voiceCreation.js`（音频校验/编码、审核状态轮询），并以 `providerConfig` 声明式开关控制声音设计、复刻语言提示/预处理/最大时长与模型下拉，`common/bailian_speech_synthesizer.js` 变为百炼薄包装。
 - **未声明的 `tts_enhance` 参数改为报错重试**：`TTSProviderAdapter._handle_enhance_tool` 先剔除值为 `None` 的入参（无论是否声明均视为未提供），主字段缺失或去空白后为空时直接返回 `isError=True`（`缺少 <字段>`）让 SubAgent 补正文重试；其余入参以原始值调用 `validate_params`（保留按档位/字段的专属报错），随后拒绝未声明字段并列出不支持的字段与可用字段，由 TTSSubAgent 的 `role:"tool"` 重试机制回灌；所有未声明字段仍不会进入 `sanitize_params`。SubAgent 末轮重试耗尽走 `sanitize_params` 兜底时记录 warning（尝试次数、丢弃字段、末次错误）。
 - **前端字符计数口径补齐**：`useTextValidator.countChars` 由仅认 `U+4E00–U+9FFF` 改为与后端 `_is_han_char` 同口径，覆盖 CJK 扩展 A~I、兼容表意文字、带方框 CJK 表意文字及 `々`/`〇`，按码点而非 UTF-16 码元计数，避免扩展区字符在 UI 与后端之间出现计数差。
 - **文档同步**：四语 README 补充百炼 `instruction` 限制说明；四语 `ARCHITECTURE.md` / `DEVELOPMENT.md` 补充 `_count_text_chars()` 覆写与文本计数约定。

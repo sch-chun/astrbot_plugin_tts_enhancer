@@ -94,6 +94,10 @@
           "format": {
             "description": "音声フォーマット"
           },
+          "bit_rate": {
+            "description": "Opus ビットレート（kbps）",
+            "hint": "任意；範囲 6～510、既定 32"
+          },
           "sample_rate": {
             "description": "サンプリングレート",
             "hint": "WAV/MP3/PCM は全バンドに対応。OPUS は 8000/12000/16000/24000/48000 のみ対応し、それ以外はバックエンドが 24000 にフォールバックします"
@@ -150,6 +154,82 @@
           "format": {
             "description": "音声フォーマット"
           },
+          "bit_rate": {
+            "description": "Opus ビットレート（kbps）",
+            "hint": "任意；範囲 6～510、既定 32"
+          },
+          "sample_rate": {
+            "description": "サンプリングレート",
+            "hint": "WAV/MP3/PCM は全バンドに対応。OPUS は 8000/12000/16000/24000/48000 のみ対応し、それ以外はバックエンドが 24000 にフォールバックします"
+          },
+          "seed": {
+            "description": "ランダムシード",
+            "hint": "[0, 65535]の範囲内の数値を設定するとシードが固定され、モデルバージョン／テキスト／音声／その他のパラメータが同じであれば毎回同じ音声が生成されます。この範囲外を設定するとシードはランダムに生成されます"
+          },
+          "enable_aigc_tag": {
+            "description": "AIGC 不可視ウォーターマーク",
+            "hint": "有効化時、不可視識別子を対応フォーマット（wav/mp3/opus）の音声に埋め込みます。pcm は非対応（pcm 選択時は設定が無効）"
+          },
+          "aigc_propagator": {
+            "description": "コンテンツ伝播者",
+            "hint": "AIGC不可視識別子のContentPropagatorフィールドを設定（コンテンツの伝播者を識別）。AIGC不可視識別子が有効な場合のみ有効。空欄の場合は既定値：Alibaba Cloud UID。pcm は非対応"
+          },
+          "aigc_propagate_id": {
+            "description": "伝播ID",
+            "hint": "AIGC不可視識別子のPropagateIDフィールドを設定（1回の具体的な伝播アクションを一意に識別）。AIGC不可視識別子が有効な場合のみ有効。空欄の場合は既定値：今回の音声合成リクエストのRequest ID。pcm は非対応"
+          }
+        },
+        "bailian_qwen_audio_4_tts": {
+          "hint": "長さ指定、強調マーク、拡張言語・方言・アクセントに対応",
+          "name": "Bailian Qwen Audio 4 TTS",
+          "display_name": {
+            "description": "表示名",
+            "hint": "このプロバイダー設定の表示名（同一タイプの複数プロバイダーを区別するため）"
+          },
+          "priority": {
+            "description": "優先度",
+            "hint": "数値が小さいほど優先"
+          },
+          "persona_id": {
+            "description": "ペルソナ紐付け",
+            "hint": "このペルソナでのみ使用；空欄の場合は共通のフォールバック音色として使用"
+          },
+          "api_key": {
+            "description": "APIキー"
+          },
+          "workspace_id": {
+            "description": "ワークスペースID"
+          },
+          "voice": {
+            "description": "音声ID"
+          },
+          "enable_llm_tn": {
+            "description": "インテリジェントテキスト正規化",
+            "hint": "有効にすると大規模モデルが文脈から数字や単位などの読み方を判断するため、最初の音声が返るまでの時間が長くなります。無効にすると基本ルールを使用し、応答を短縮できます"
+          },
+          "speech_mode": {
+            "description": "韻律モード",
+            "hint": "prosody：韻律美化（デフォルト）、システム音色はこのモードのみ対応；similarity：類似度優先、クローン音色専用で、参照音声の話し方・抑揚・リズムをできる限り保持します"
+          },
+          "speaker_timbre": {
+            "description": "音色参照ボイス ID",
+            "hint": "任意；声質を制御するクローン音色 ID。省略時は送信せず「ボイス ID」の声質を使用；クローン音色同士のみ組み合わせ可能で、システム音色とは併用不可"
+          },
+          "speaker_prosody": {
+            "description": "韻律参照音色 ID",
+            "hint": "任意；話し方・抑揚・リズムを制御するクローン音色 ID。省略時は送信せず「ボイス ID」の韻律を使用；クローン音色同士のみ組み合わせ可能で、システム音色とは併用不可"
+          },
+          "timeout": {
+            "description": "タイムアウト時間",
+            "hint": "単位：秒。長いテキスト合成時に増やす必要があります。呼び出しタイムアウトとダウンロードタイムアウトで共用"
+          },
+          "format": {
+            "description": "音声フォーマット"
+          },
+          "bit_rate": {
+            "description": "Opus ビットレート（kbps）",
+            "hint": "任意；範囲 6～510、既定 32"
+          },
           "sample_rate": {
             "description": "サンプリングレート",
             "hint": "WAV/MP3/PCM は全バンドに対応。OPUS は 8000/12000/16000/24000/48000 のみ対応し、それ以外はバックエンドが 24000 にフォールバックします"
@@ -205,6 +285,10 @@
           },
           "format": {
             "description": "音声フォーマット"
+          },
+          "bit_rate": {
+            "description": "Opus ビットレート（kbps）",
+            "hint": "任意；範囲 6～510、既定 32"
           },
           "sample_rate": {
             "description": "サンプリングレート",

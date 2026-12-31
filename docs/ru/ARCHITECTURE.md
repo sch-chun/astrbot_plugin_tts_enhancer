@@ -224,16 +224,20 @@ flowchart TD
 
 ### 5.3 Общий базовый класс `BailianSpeechSynthesizerAdapter`
 
-База, общая для адаптеров семейства Bailian (`providers/_bailian_speech_synthesizer.py`, ведущее подчёркивание предотвращает автоматическое обнаружение):
+Адаптеры Bailian разделены на два слоя (оба с ведущим подчёркиванием, чтобы не попадать в автообнаружение):
 
-- Инкапсулирует endpoint SpeechSynthesizer Alibaba Cloud Bailian, Bearer-аутентификацию, обработку запросов/ответов и загрузку аудио.
-- Управляется `MODEL_NAME` (например, `qwen-audio-3.0-tts`, `cosyvoice-v3.5`) и `VALID_LANGS`; подклассам достаточно объявить эти два и несколько отличий для подключения.
-- Реализует `get_tool_schema()` (`tts_enhance`: text/instruction/volume/rate/pitch/language_hints), `get_subagent_system_prompt()`, `call_api()`, `validate_params/sanitize_params`, `create_voice` (ветви клонирования/дизайна), `list_voice`, `delete_voice`.
-- `_extract_model_from_voice_id()`: определяет `flash/plus` из ID клонированного голоса, решая проблему автоматического подбора версии модели.
-- Управление длиной `instruction`: переопределяет базовый `_count_text_chars()` под правило Bailian (иероглифы хань — 2 символа; пунктуация, латиница, цифры, кана, хангыль и т. п. — 1 символ); `instruction` длиннее 100 символов отклоняется в `validate_params` (SubAgent повторяет попытку), а в `sanitize_params` / `call_api` обрезается по взвешенной границе как запасной вариант (`MAX_INSTRUCTION_CHARS = 100`).
-- При инициализации маскирует `api_key` в `entry`, чтобы не попадал в debug-логи, и проверяет конфликт между `model` и значением, извлечённым из ID голоса.
+- `providers/_bailian_client.py`: только HTTP-транспорт Bailian — шаблоны endpoint'ов рабочего пространства, Bearer-заголовки, проверка/маскирование Data URL и запросы к API кастомизации голосов; без правил моделей и параметров.
+- `providers/_bailian_speech_synthesizer.py`: общая база SpeechSynthesizer — схема инструмента, валидация/очистка, подсчёт `instruction`, синтез и общий контур управления голосами.
 
-Конкретные адаптеры Bailian (например, `bailian_qwen_audio_3_0_tts.py`) часто состоят из нескольких строк, объявляя только отличия вроде `MODEL_NAME`.
+Различия моделей объявляются флагами возможностей и хуками:
+
+- Флаги: `SUPPORTS_VOICE_DESIGN`, `SUPPORTS_CLONE_LANGUAGE_HINTS`, `SUPPORTS_CLONE_PREPROCESS`, `SUPPORTS_CLONE_MAX_PROMPT_AUDIO_LENGTH`, `SUPPORTS_AIGC_TAG`; отключённые поля фильтруются в UI и backend и не отправляются в API.
+- Хуки модели: `_resolve_synthesis_model()` / `_resolve_target_model()` / `_extract_model_from_voice_id()` по умолчанию собирают `flash/plus`; фиксированная одиночная модель их переопределяет.
+- Хуки инструмента/запроса: `_instruction_tool_description()`, `_extra_tool_properties()`, `_validate_extra_params()`, `_sanitize_extra_params()`, `_add_synthesis_extras()`.
+- Управление длиной `instruction`: переопределяет `_count_text_chars()` под правило Bailian (иероглифы — 2, пунктуация/латиница/цифры/кана/хангыль — 1); строки длиннее 100 символов отклоняются в `validate_params`, а в `sanitize_params` / `call_api` обрезаются по взвешенной границе (`MAX_INSTRUCTION_CHARS = 100`).
+- При инициализации маскирует `api_key` в `entry` и проверяет конфликт `model` с ID голоса.
+
+3.0 / 3.1 / CosyVoice 3.5 / Qwen Audio 4 используют общую обработку Opus `bit_rate` в базовом классе (диапазон 6-510 кбит/с, по умолчанию 32, передаётся только при `format=opus`, некорректные значения сбрасываются на 32). Qwen Audio 3.0 / 3.1 объявляют только `MODEL_NAME`. Qwen Audio 4 (`bailian_qwen_audio_4_tts.py`) объявляет фиксированную модель, отсутствие дизайна, отключение трёх параметров клонирования, 178 кодов языков/диалектов/акцентов, поле инструмента `duration` и настройки `enable_llm_tn` / `speech_mode` / `speaker_timbre` / `speaker_prosody`, передаваемые в `input`.
 
 ### 5.4 Общий базовый класс `FishAudioAdapter`
 
@@ -311,7 +315,7 @@ flowchart TD
   - `componentMap`: сопоставляет `template_key` / `ui_component` соответствующему Vue-компоненту. Кастомный UI регистрируется здесь; отдельная фронтенд-таблица отображаемых имён не используется.
   - Рендерит Tabs, сгруппированные по `template_key`; текущий компонент динамически загружается через `<component :is>` и получает `entries / bridge / template-key`.
 - **Организация компонентов**:
-  - `components/common/`: компоненты, общие для провайдеров (`bailian_speech_synthesizer.js` — режимы клонирования/дизайна (аудио клонирования кодируется в браузере как Data URL и отправляется), `voice_preview_modal.js` — модальное окно превью, `delete_confirm_modal.js` — подтверждение удаления).
+  - `components/common/`: компоненты, общие для провайдеров (`voice_creation_manager.js` — универсальная база управления клонированием/дизайном по флагам `providerConfig`, `bailian_speech_synthesizer.js` — тонкая обёртка Bailian, `voice_preview_modal.js` — модальное окно превью, `delete_confirm_modal.js` — подтверждение удаления).
   - `components/*.js`: обёртки для переиспользуемых сценариев либо кастомные компоненты провайдеров. Например, `volcengine_seed_tts_3_0.js` реализует создание, запрос и превью голоса, пояснения тарификации и ссылки на официальные ресурсы; он не сводится к внешней ссылке на консоль.
   - `composables/`: `useAudioManager` (глобальный синглтон аудио/громкость), `useTextValidator` (подсчёт и проверка: иероглиф = 2 символа), `useClipboard`, `useToast`.
 - Стили собраны в `style.css`; у фронтенда нет шага сборки или конфигурации ESLint, поэтому npm-инструментарий не требуется.

@@ -94,6 +94,10 @@
           "format": {
             "description": "Audio format"
           },
+          "bit_rate": {
+            "description": "Opus bitrate (kbps)",
+            "hint": "Optional; range 6-510, default 32"
+          },
           "sample_rate": {
             "description": "Sample rate",
             "hint": "All rates supported for WAV/MP3/PCM; OPUS supports only 8000/12000/16000/24000/48000, other rates fall back to 24000"
@@ -150,6 +154,82 @@
           "format": {
             "description": "Audio format"
           },
+          "bit_rate": {
+            "description": "Opus bitrate (kbps)",
+            "hint": "Optional; range 6-510, default 32"
+          },
+          "sample_rate": {
+            "description": "Sample rate",
+            "hint": "All rates supported for WAV/MP3/PCM; OPUS supports only 8000/12000/16000/24000/48000, other rates fall back to 24000"
+          },
+          "seed": {
+            "description": "Random seed",
+            "hint": "A number within [0, 65535] fixes the seed so identical audio is produced when model, text, voice and other params are the same; outside this range a random seed is generated"
+          },
+          "enable_aigc_tag": {
+            "description": "AIGC invisible watermark",
+            "hint": "When enabled, embeds the invisible watermark into supported formats (wav/mp3/opus); not supported for pcm (setting has no effect)"
+          },
+          "aigc_propagator": {
+            "description": "Content propagator",
+            "hint": "Sets the ContentPropagator field of the AIGC invisible watermark, identifying the content propagator. Only effective when the watermark is enabled. Empty = default: Alibaba Cloud UID; not supported for pcm"
+          },
+          "aigc_propagate_id": {
+            "description": "Propagation ID",
+            "hint": "Sets the PropagateID field of the AIGC invisible watermark, uniquely identifying one propagation action. Only effective when the watermark is enabled. Empty = default: this synthesis request ID; not supported for pcm"
+          }
+        },
+        "bailian_qwen_audio_4_tts": {
+          "hint": "Supports target duration, stress markup, and extended languages/dialects/accents",
+          "name": "Bailian Qwen Audio 4 TTS",
+          "display_name": {
+            "description": "Display name",
+            "hint": "Display name of this provider config (to distinguish multiple providers of the same type)"
+          },
+          "priority": {
+            "description": "Priority",
+            "hint": "Smaller number = higher priority"
+          },
+          "persona_id": {
+            "description": "Bound persona",
+            "hint": "Use only under this persona; leave empty to serve as a general fallback voice"
+          },
+          "api_key": {
+            "description": "API Key"
+          },
+          "workspace_id": {
+            "description": "Workspace ID"
+          },
+          "voice": {
+            "description": "Voice ID"
+          },
+          "enable_llm_tn": {
+            "description": "Smart text normalization",
+            "hint": "When enabled, an LLM interprets numbers, units, etc. from context, increasing time to first audio; disable to use basic rules and reduce latency"
+          },
+          "speech_mode": {
+            "description": "Prosody mode",
+            "hint": "prosody: prosody enhancement (default), the only mode for system voices; similarity: similarity first, cloned voices only, preserves reference speaking style, tone, and rhythm"
+          },
+          "speaker_timbre": {
+            "description": "Timbre reference voice ID",
+            "hint": "Optional; cloned voice ID controlling voice characteristics; omit to not send and use Voice ID timbre; cloned voices only, must not mix with system voices"
+          },
+          "speaker_prosody": {
+            "description": "Prosody reference voice ID",
+            "hint": "Optional; cloned voice ID controlling speaking style, tone, and rhythm; omit to not send and use Voice ID prosody; cloned voices only, must not mix with system voices"
+          },
+          "timeout": {
+            "description": "Timeout",
+            "hint": "In seconds. Increase for longer texts. Shared by call and download timeouts."
+          },
+          "format": {
+            "description": "Audio format"
+          },
+          "bit_rate": {
+            "description": "Opus bitrate (kbps)",
+            "hint": "Optional; range 6-510, default 32"
+          },
           "sample_rate": {
             "description": "Sample rate",
             "hint": "All rates supported for WAV/MP3/PCM; OPUS supports only 8000/12000/16000/24000/48000, other rates fall back to 24000"
@@ -205,6 +285,10 @@
           },
           "format": {
             "description": "Audio format"
+          },
+          "bit_rate": {
+            "description": "Opus bitrate (kbps)",
+            "hint": "Optional; range 6-510, default 32"
           },
           "sample_rate": {
             "description": "Sample rate",

@@ -53,7 +53,8 @@ astrbot_plugin_tts_enhancer/
 ├── providers/
 │   ├── __init__.py              # ProviderFactory (auto-discovery)
 │   ├── base.py                  # TTSProviderAdapter abstract base class
-│   ├── _bailian_speech_synthesizer.py  # Bailian common base (underscore prefix, not discovered)
+│   ├── _bailian_client.py       # Bailian HTTP transport (endpoints/auth/Data URL validation)
+│   ├── _bailian_speech_synthesizer.py  # Bailian SpeechSynthesizer base (capability switches/hooks)
 │   ├── _fish_audio.py          # Fish Audio common base (shared request layer for S2 / Drama 3)
 │   ├── <vendor>_<model>.py      # Concrete adapter (i.e. the template_key)
 │   ├── utils/{http,audio}.py    # Shared HTTP / audio utilities
@@ -236,7 +237,7 @@ import VolcengineSeedTts30 from './components/volcengine_seed_tts_3_0.js';
 
 ### 7.3 Shared Components
 
-Bailian-family providers reuse `components/common/bailian_speech_synthesizer.js`; thin wrappers keep provider-specific options in the component:
+Bailian-family providers reuse `components/common/bailian_speech_synthesizer.js` (a thin Bailian wrapper injecting defaults). The generic implementation lives in `components/common/voice_creation_manager.js`, where `providerConfig` switches control the voice-design tab, clone language hints, preprocessing, max prompt audio length, and model selector; audio validation/encoding and audit polling are extracted into `composables/voiceCreation.js`. Thin wrappers keep provider-specific options in the component:
 
 ```js
 export default {

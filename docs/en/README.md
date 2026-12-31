@@ -57,7 +57,8 @@ The SubAgent **reads this document dynamically** at synthesis time and generates
 
 The plugin provides **reusable frontend components** (`components/common/`) for standard voice-management interactions, plus provider-specific components (`components/`):
 
-- `bailian_speech_synthesizer.js` — clone / design modes (clone audio is encoded as a Data URL in the browser), preview, listing, deletion
+- `voice_creation_manager.js` — generic clone / design voice-management base driven by capability switches, preview, listing, deletion
+- `bailian_speech_synthesizer.js` — thin Bailian wrapper injecting Bailian defaults
 - `voice_preview_modal.js` — voice preview modal with listen / keep / delete
 - `delete_confirm_modal.js` — delete confirmation modal (avoids `confirm()` being blocked in sandboxes)
 - `volcengine_seed_tts_3_0.js` — Seed TTS 3.0 manual cloning, single-voice status queries, slot-billing guidance, and official resource links
@@ -95,6 +96,7 @@ Per provider:
 |---|---|---|---|---|---|---|---|---|
 | **Bailian Qwen Audio 3.0 TTS** | Flash / Plus | Rich tags + NL instruction | ✅ | ✅ | ✅ | 21 | 16 | ✅ |
 | **Bailian Qwen Audio 3.1 TTS** | Flash / Plus | Rich tags + NL instruction | ✅ | ✅ | ✅ | 21 | 16 | ✅ |
+| **Bailian Qwen Audio 4 TTS** | qwen-audio-4-tts (fixed) | 23 control + 7 expressive tags + `<strong>` stress + NL instruction | ✅ | ✅ | ❌ | 24 + 7 accents | 178 language/dialect/accent codes | ✅ |
 | **Bailian CosyVoice v3.5** | Flash / Plus | NL instruction | ❌ | ✅ | ✅ | 17 | 11 | ✅ |
 | **MiniMax Speech 2.8** | HD / Turbo | Inline interjections | ✅ | ✅ | ✅ | Cantonese | 39 | ✅ |
 | **Bailian MiniMax Speech 2.8** | HD / Turbo | Inline interjections | ✅ | ✅ | ✅ | Cantonese | 39 | ✅ |
@@ -112,7 +114,7 @@ Per provider:
 
 > StepFun's cloned voices are **read-only preview** (clone in the official playground and they appear automatically); voice design is done at the official studio — the plugin performs no write operations.
 
-> For Bailian TTS providers (Qwen Audio 3.0 / 3.1, CosyVoice v3.5), `instruction` is capped at **100 characters**: Han characters (Simplified, Traditional, Japanese Kanji, Korean Hanja) count as 2, while punctuation, letters, digits, kana, Hangul, etc. count as 1. Over-limit instructions from the SubAgent are rejected by validation and must be shortened; fallback paths clamp them at the weighted boundary before sending, so nothing over the limit reaches the server.
+> For Bailian TTS providers (Qwen Audio 3.0 / 3.1 / 4, CosyVoice v3.5), `instruction` is capped at **100 characters**: Han characters (Simplified, Traditional, Japanese Kanji, Korean Hanja) count as 2, while punctuation, letters, digits, kana, Hangul, etc. count as 1. Over-limit instructions from the SubAgent are rejected by validation and must be shortened; fallback paths clamp them at the weighted boundary before sending, so nothing over the limit reaches the server. For Qwen Audio 4, dialects and accents are specified via `language_hints`; `instruction` is only for emotion, tone, role, and delivery style. Voice cloning currently omits `language_hints` / `enable_preprocess` / `max_prompt_audio_length`.
 
 > The free tier `s3-pro-free` of Fish Audio S3 does not support speed/volume adjustment; choose `s3-pro` if you need them.
 
@@ -266,6 +268,7 @@ Adapter discovery is automatic, but complete integration still requires the sche
 - Capability doc examples:
   - `providers/docs/bailian_qwen_audio_3_0_tts.md`
   - `providers/docs/bailian_qwen_audio_3_1_tts.md`
+  - `providers/docs/bailian_qwen_audio_4_tts.md`
   - `providers/docs/bailian_cosyvoice_v3_5.md`
   - `providers/docs/minimax_speech_2_8.md`
   - `providers/docs/mimo_v2_5_tts.md`

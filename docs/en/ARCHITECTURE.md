@@ -218,16 +218,20 @@ See Section 5.
 
 ### 5.3 Common Base Class `BailianSpeechSynthesizerAdapter`
 
-The shared base for Bailian-family adapters (`providers/_bailian_speech_synthesizer.py`, underscore-prefixed to avoid auto-discovery):
+Bailian adapters are split into two layers (both underscore-prefixed to avoid auto-discovery):
 
-- Wraps the Alibaba Cloud Bailian SpeechSynthesizer endpoints, Bearer auth, request/response handling, and audio download.
-- Driven by `MODEL_NAME` (e.g. `qwen-audio-3.0-tts`, `cosyvoice-v3.5`) and `VALID_LANGS`; subclasses only declare these two plus a few differences to wire in.
-- Implements `get_tool_schema()` (`tts_enhance`: text/instruction/volume/rate/pitch/language_hints), `get_subagent_system_prompt()`, `call_api()`, `validate_params/sanitize_params`, `create_voice` (clone/design branches), `list_voice`, and `delete_voice`.
-- `_extract_model_from_voice_id()`: parses `flash/plus` from a cloned voice ID to solve automatic model-version matching.
-- `instruction` length control: overrides the base `_count_text_chars()` to match Bailian's counting rule (Han characters count as 2; punctuation, letters, digits, kana, Hangul, etc. count as 1); instructions over 100 characters are rejected by `validate_params` so the SubAgent retries, and are clamped at the weighted boundary in `sanitize_params` / `call_api` as a fallback (`MAX_INSTRUCTION_CHARS = 100`).
+- `providers/_bailian_client.py`: HTTP transport only — workspace endpoint templates, Bearer headers, Data URL validation/redaction, and customization endpoint requests; no model capability or parameter rules.
+- `providers/_bailian_speech_synthesizer.py`: shared SpeechSynthesizer base — tool schema, validation/sanitization, `instruction` counting, synthesis flow, and common voice-management flow.
+
+Model differences are declared through capability switches and hooks:
+
+- Capability switches: `SUPPORTS_VOICE_DESIGN`, `SUPPORTS_CLONE_LANGUAGE_HINTS`, `SUPPORTS_CLONE_PREPROCESS`, `SUPPORTS_CLONE_MAX_PROMPT_AUDIO_LENGTH`, and `SUPPORTS_AIGC_TAG`; disabled items are filtered by UI/backend and never sent to the API.
+- Model-resolution hooks: `_resolve_synthesis_model()` / `_resolve_target_model()` / `_extract_model_from_voice_id()` compose `flash/plus` models by default; a fixed single-model provider overrides them.
+- Tool/request extension hooks: `_instruction_tool_description()`, `_extra_tool_properties()`, `_validate_extra_params()`, `_sanitize_extra_params()`, and `_add_synthesis_extras()` keep model-specific fields out of the base.
+- `instruction` length control: overrides `_count_text_chars()` to match Bailian's counting rule (Han characters count as 2; punctuation, letters, digits, kana, Hangul, etc. count as 1); instructions over 100 characters are rejected by `validate_params` so the SubAgent retries, and are clamped at the weighted boundary in `sanitize_params` / `call_api` as a fallback (`MAX_INSTRUCTION_CHARS = 100`).
 - Masks `api_key` in `entry` at initialization to avoid writing it into debug logs, and checks for conflicts between `model` and the value parsed from the voice ID.
 
-Concrete Bailian adapters (e.g. `bailian_qwen_audio_3_0_tts.py`) are often just a few lines, declaring only differences such as `MODEL_NAME`.
+3.0 / 3.1 / CosyVoice 3.5 / Qwen Audio 4 share the base class Opus `bit_rate` handling (range 6-510 kbps, default 32, sent only when `format=opus`, invalid values fall back to 32). Qwen Audio 3.0 / 3.1 only declare `MODEL_NAME`; Qwen Audio 4 (`bailian_qwen_audio_4_tts.py`) declares the fixed single model, no voice design, the three disabled clone parameters, 178 language/dialect/accent codes, `duration` as a tool field, and provider config `enable_llm_tn` / `speech_mode` / `speaker_timbre` / `speaker_prosody` written into request `input`.
 
 ### 5.4 Common Base Class `FishAudioAdapter`
 
@@ -302,7 +306,7 @@ The frontend is a **build-free** Vue 3 app:
   - `componentMap`: resolves each `template_key` to its Vue component; providers with voice management must register their UI here.
   - Renders Tabs grouped by `template_key`; the current component is loaded dynamically via `<component :is>` and receives `entries / bridge / template-key`.
 - **Component organization**:
-  - `components/common/`: components shared across providers (`bailian_speech_synthesizer.js` for clone/design modes — clone audio is encoded by the browser as a Data URL before submission, `voice_preview_modal.js` preview modal, `delete_confirm_modal.js` delete confirmation).
+  - `components/common/`: components shared across providers (`voice_creation_manager.js` is the generic clone/design management base driven by `providerConfig` capability switches; `bailian_speech_synthesizer.js` is a thin Bailian wrapper; `voice_preview_modal.js` preview modal; `delete_confirm_modal.js` delete confirmation).
   - `components/*.js`: reusable wrappers or provider-specific components; options, help links, and interactions live in the component. For example, `volcengine_seed_tts_3_0.js` implements Seed's clone/query/preview flow and official resource links.
   - `composables/`: `useAudioManager` (global audio singleton/volume), `useTextValidator` (Chinese character = 2 counting and validation), `useClipboard`, and `useToast`.
 - Styles are centralized in `style.css`; the frontend has no build step or ESLint config, so no npm toolchain is required.
