@@ -283,26 +283,16 @@ class BailianQwenAudio4TTSAdapter(BailianSpeechSynthesizerAdapter):
         if duration > 0:
             sanitized["duration"] = duration
 
-    def _resolve_duration(
-        self, raw_params: dict[str, Any], config: dict[str, Any]
-    ) -> float | None:
-        """工具参数优先，其次读取配置中的 duration；0 / 非法值忽略。"""
+    def _resolve_duration(self, raw_params: dict[str, Any]) -> float | None:
+        """读取工具参数中的 duration；0 / 非法值忽略。"""
         raw_duration = raw_params.get("duration")
-        if raw_duration is not None:
-            parsed = self._as_float(raw_duration)
-            if parsed is not None and 0 < parsed <= self.DURATION_MAX:
-                return parsed
-            if raw_duration not in (0, "0"):
-                logger.warning(f"忽略非法的 duration 参数: {raw_duration}")
-
-        cfg_duration = config.get("duration")
-        if cfg_duration not in (None, "", 0, 0.0, "0"):
-            parsed = self._as_float(cfg_duration)
-            if parsed is not None and 0 < parsed <= self.DURATION_MAX:
-                return parsed
-            logger.warning(
-                f"{self.template_key} 忽略非法的 duration 配置: {cfg_duration}"
-            )
+        if raw_duration is None:
+            return None
+        parsed = self._as_float(raw_duration)
+        if parsed is not None and 0 < parsed <= self.DURATION_MAX:
+            return parsed
+        if raw_duration not in (0, "0"):
+            logger.warning(f"忽略非法的 duration 参数: {raw_duration}")
         return None
 
     def _add_bit_rate(
@@ -328,7 +318,7 @@ class BailianQwenAudio4TTSAdapter(BailianSpeechSynthesizerAdapter):
         config: dict[str, Any],
         voice: str,
     ) -> None:
-        duration = self._resolve_duration(raw_params, config)
+        duration = self._resolve_duration(raw_params)
         if duration is not None:
             input_payload["duration"] = duration
 

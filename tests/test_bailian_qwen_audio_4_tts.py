@@ -315,26 +315,12 @@ class TestCallApiPayload:
         )
         assert "speaker_timbre" not in client.last_post["json"]["input"]
 
-    async def test_duration_config_fallback_and_tool_override(self, monkeypatch):
+    async def test_duration_comes_only_from_tool_params(self, monkeypatch):
         client = self._install(monkeypatch)
         await _adapter().call_api(
             text="你好",
             raw_params={"text": "你好"},
             config=self._config(duration=8.5),
-        )
-        assert client.last_post["json"]["input"]["duration"] == 8.5
-
-        await _adapter().call_api(
-            text="你好",
-            raw_params={"text": "你好", "duration": 5.5},
-            config=self._config(duration=8.5),
-        )
-        assert client.last_post["json"]["input"]["duration"] == 5.5
-
-        await _adapter().call_api(
-            text="你好",
-            raw_params={"text": "你好"},
-            config=self._config(duration=0),
         )
         assert "duration" not in client.last_post["json"]["input"]
 
@@ -481,10 +467,12 @@ class TestConfSchemaAndFiles:
         assert items["speech_mode"]["options"] == ["prosody", "similarity"]
         assert items["speaker_timbre"]["default"] == ""
         assert "可选" in items["speaker_timbre"]["hint"]
+        assert "复刻音色" in items["speaker_timbre"]["hint"]
         assert items["speaker_prosody"]["default"] == ""
-        assert items["duration"]["default"] == 0
+        assert "duration" not in items
         assert items["bit_rate"]["default"] == 32
         assert items["bit_rate"]["condition"] == {"format": "opus"}
+        assert "OPUS" not in items["bit_rate"]["hint"]
 
     def test_frontend_component_and_app_mapping_exist(self):
         root = Path(__file__).parents[1]

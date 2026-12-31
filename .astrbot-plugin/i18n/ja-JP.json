@@ -205,15 +205,11 @@
           },
           "speaker_timbre": {
             "description": "音色参照ボイス ID",
-            "hint": "任意；空欄時は「ボイス ID」を使用；クローン音色専用で、システム音色とは併用不可"
+            "hint": "任意；音色制御用のクローン音色 ID。空欄時は「ボイス ID」を使用；クローン音色同士のみ組み合わせ可能で、システム音色とは併用不可"
           },
           "speaker_prosody": {
             "description": "韻律参照音色 ID",
             "hint": "クローン音色専用です。別の qwen-audio-4-tts クローン音色 ID を入力すると、その話し方・抑揚・リズムを借用します（音色は「音色 ID」のまま）。韻律モードを similarity に設定する必要があり、システム音色は非対応です"
-          },
-          "duration": {
-            "description": "目標長さ（秒）",
-            "hint": "任意；0～60 秒、0 は指定なし；自然な読み上げ時間の 0.5～2 倍を推奨"
           },
           "timeout": {
             "description": "タイムアウト時間",
@@ -224,7 +220,7 @@
           },
           "bit_rate": {
             "description": "Opus ビットレート（kbps）",
-            "hint": "任意；OPUS 形式のみ有効、範囲 6～510、既定 32"
+            "hint": "任意；範囲 6～510、既定 32"
           },
           "sample_rate": {
             "description": "サンプリングレート",
