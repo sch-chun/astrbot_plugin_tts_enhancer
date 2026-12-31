@@ -816,6 +816,23 @@ class TestBailianConfSchema:
         assert "opus_sample_rate" not in items
         assert "OPUS" in items["sample_rate"]["hint"]
 
+    @pytest.mark.parametrize(
+        "template",
+        [
+            "bailian_qwen_audio_3_0_tts",
+            "bailian_qwen_audio_3_1_tts",
+            "bailian_qwen_audio_4_tts",
+            "bailian_cosyvoice_v3_5",
+        ],
+    )
+    def test_bit_rate_shared_by_all_templates(self, template):
+        bit_rate = self._items(template)["bit_rate"]
+        assert bit_rate["type"] == "int"
+        assert bit_rate["default"] == 32
+        assert bit_rate["condition"] == {"format": "opus"}
+        assert "范围 6-510" in bit_rate["hint"]
+        assert "32" in bit_rate["hint"]
+
     def test_cosyvoice_has_no_aigc_items(self):
         items = self._items("bailian_cosyvoice_v3_5")
         assert not [key for key in items if "aigc" in key]
@@ -952,6 +969,26 @@ class TestCallApiFormatGuards:
         config = self._config(format="opus", sample_rate=22050)
         payload_input = await self._payload(qwen_adapter, config, monkeypatch)
         assert payload_input["sample_rate"] == 24000
+
+    async def test_opus_bit_rate_shared_by_bailian_base(
+        self, qwen_adapter, cosy_adapter, monkeypatch
+    ):
+        for adapter in (qwen_adapter, cosy_adapter):
+            config = self._config(format="opus", sample_rate=48000, bit_rate=128)
+            payload_input = await self._payload(adapter, config, monkeypatch)
+            assert payload_input["bit_rate"] == 128
+
+            config = self._config(format="opus", sample_rate=48000)
+            payload_input = await self._payload(adapter, config, monkeypatch)
+            assert payload_input["bit_rate"] == 32
+
+            config = self._config(format="opus", sample_rate=48000, bit_rate=999)
+            payload_input = await self._payload(adapter, config, monkeypatch)
+            assert payload_input["bit_rate"] == 32
+
+            config = self._config(format="wav", sample_rate=24000, bit_rate=128)
+            payload_input = await self._payload(adapter, config, monkeypatch)
+            assert "bit_rate" not in payload_input
 
     async def test_wav_keeps_full_rate_range(self, qwen_adapter, monkeypatch):
         config = self._config(format="wav", sample_rate=44100)

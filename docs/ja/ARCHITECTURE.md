@@ -232,7 +232,7 @@ Bailian 系アダプターは 2 層に分かれます（いずれも自動検出
 - `instruction` の長さ制御：Bailian の計数規則（漢字 2 文字、句読点・英数字・仮名・ハングルなど 1 文字）に合わせて `_count_text_chars()` をオーバーライド。100 文字超は `validate_params` で拒否して SubAgent に再試行させ、`sanitize_params` / `call_api` では加重境界で切り詰めます（`MAX_INSTRUCTION_CHARS = 100`）。
 - 初期化時に `entry` 内の `api_key` をマスキングし、`model` と音色 ID 解析値の矛盾をチェック。
 
-3.0 / 3.1 は `MODEL_NAME` のみを宣言します。Qwen Audio 4（`bailian_qwen_audio_4_tts.py`）は固定単一モデル、デザイン非対応、クローン 3 引数無効、178 個の言語・方言・アクセントコード、ツールの `duration`、設定 `enable_llm_tn` / `speech_mode` / `speaker_prosody` を宣言します。
+3.0 / 3.1 / CosyVoice 3.5 / Qwen Audio 4 は基底クラスの Opus `bit_rate` 処理を共有します（範囲 6-510 kbps、既定 32、`format=opus` 時のみ送信、不正値は 32 にフォールバック）。3.0 / 3.1 は `MODEL_NAME` のみを宣言します。Qwen Audio 4（`bailian_qwen_audio_4_tts.py`）は固定単一モデル、デザイン非対応、クローン 3 引数無効、178 個の言語・方言・アクセントコード、ツールの `duration`、設定 `enable_llm_tn` / `speech_mode` / `speaker_timbre` / `speaker_prosody` を宣言します。
 
 ### 5.4 共通基底クラス `FishAudioAdapter`
 

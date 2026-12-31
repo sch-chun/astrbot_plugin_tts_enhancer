@@ -172,6 +172,15 @@
               "opus"
             ]
           },
+          "bit_rate": {
+            "description": "Opus 码率（kbps）",
+            "type": "int",
+            "default": 32,
+            "condition": {
+              "format": "opus"
+            },
+            "hint": "可选；范围 6-510，默认 32"
+          },
           "sample_rate": {
             "description": "采样率",
             "type": "int",
@@ -285,6 +294,15 @@
               "pcm",
               "opus"
             ]
+          },
+          "bit_rate": {
+            "description": "Opus 码率（kbps）",
+            "type": "int",
+            "default": 32,
+            "condition": {
+              "format": "opus"
+            },
+            "hint": "可选；范围 6-510，默认 32"
           },
           "sample_rate": {
             "description": "采样率",
@@ -540,6 +558,15 @@
               "pcm",
               "opus"
             ]
+          },
+          "bit_rate": {
+            "description": "Opus 码率（kbps）",
+            "type": "int",
+            "default": 32,
+            "condition": {
+              "format": "opus"
+            },
+            "hint": "可选；范围 6-510，默认 32"
           },
           "sample_rate": {
             "description": "采样率",

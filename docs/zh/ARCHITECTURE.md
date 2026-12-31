@@ -231,7 +231,7 @@ flowchart TD
 - `instruction` 长度治理：覆写基类 `_count_text_chars()` 以匹配百炼口径（汉字按 2 字符，标点、字母、数字、假名、谚文等按 1 字符）；`instruction` 超过 100 字符时 `validate_params` 拒绝并让 SubAgent 重试，`sanitize_params` / `call_api` 兜底按加权边界截断（`MAX_INSTRUCTION_CHARS = 100`）。
 - 初始化时对 `entry` 中的 `api_key` 脱敏以避免写入 debug 日志，并检查 `model` 与音色 ID 解析值是否冲突。
 
-3.0 / 3.1 仅声明 `MODEL_NAME`；Qwen Audio 4（`bailian_qwen_audio_4_tts.py`）声明固定单模型、无声音设计、复刻三项参数关闭，并将 `language_hints` 扩展为 178 个语言/方言/口音代码、`duration` 加入工具 schema、配置项 `enable_llm_tn` / `speech_mode` / `speaker_prosody` 写入请求 `input`。
+3.0 / 3.1 / CosyVoice 3.5 / Qwen Audio 4 共享基类的 Opus `bit_rate` 处理（范围 6-510 kbps，默认 32，仅在 `format=opus` 时下发，非法值回退 32）。3.0 / 3.1 仅声明 `MODEL_NAME`；Qwen Audio 4（`bailian_qwen_audio_4_tts.py`）声明固定单模型、无声音设计、复刻三项参数关闭，并将 `language_hints` 扩展为 178 个语言/方言/口音代码、`duration` 加入工具 schema、配置项 `enable_llm_tn` / `speech_mode` / `speaker_timbre` / `speaker_prosody` 写入请求 `input`。
 
 ### 5.4 公共基类 `FishAudioAdapter`
 

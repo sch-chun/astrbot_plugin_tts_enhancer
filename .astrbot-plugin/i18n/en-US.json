@@ -94,6 +94,10 @@
           "format": {
             "description": "Audio format"
           },
+          "bit_rate": {
+            "description": "Opus bitrate (kbps)",
+            "hint": "Optional; range 6-510, default 32"
+          },
           "sample_rate": {
             "description": "Sample rate",
             "hint": "All rates supported for WAV/MP3/PCM; OPUS supports only 8000/12000/16000/24000/48000, other rates fall back to 24000"
@@ -149,6 +153,10 @@
           },
           "format": {
             "description": "Audio format"
+          },
+          "bit_rate": {
+            "description": "Opus bitrate (kbps)",
+            "hint": "Optional; range 6-510, default 32"
           },
           "sample_rate": {
             "description": "Sample rate",
@@ -277,6 +285,10 @@
           },
           "format": {
             "description": "Audio format"
+          },
+          "bit_rate": {
+            "description": "Opus bitrate (kbps)",
+            "hint": "Optional; range 6-510, default 32"
           },
           "sample_rate": {
             "description": "Sample rate",

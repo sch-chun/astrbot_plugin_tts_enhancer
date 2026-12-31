@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ### Added
 
-- **百炼 Qwen Audio 4 TTS 供应商**（`bailian_qwen_audio_4_tts`，模型固定 `qwen-audio-4-tts`）：新增适配器、配置模板、四语 i18n、前端音色管理组件与能力说明书。支持 178 个语言 / 方言 / 口音 `language_hints` 代码，`instruction` 仅描述情感、语气、角色与表达风格（方言/口音走 `language_hints`）；支持 `<strong>` 重音标记及 23 个控制类、7 个富语言类标签。`tts_enhance` 新增 `duration`（0-60 秒，0/缺省表示不指定，仅由工具参数提供）；配置项新增 `enable_llm_tn`、`speech_mode`、`speaker_timbre`、`speaker_prosody`、`bit_rate`（Opus 码率 6-510 kbps，仅 opus 格式下发；`speaker_timbre` / `speaker_prosody` 仅复刻音色可用，`similarity` 模式下写入 `speaker_prosody` / `speech_mode`，`speaker_timbre` 仅显式配置时下发，省略时不传并沿用 `voice` 音色）。该模型不支持声音设计，复刻本期不发送 `language_hints` / `enable_preprocess` / `max_prompt_audio_length`。
+- **百炼 SpeechSynthesizer 公共 Opus 码率配置**：Qwen Audio 3.0 / 3.1、CosyVoice 3.5、Qwen Audio 4 的配置模板与四语 i18n 统一新增 `bit_rate`（Opus 码率 6-510 kbps，默认 32，仅在 `format=opus` 时显示并下发，非法值回退 32），由 `BailianSpeechSynthesizerAdapter` 基类统一处理。
+- **百炼 Qwen Audio 4 TTS 供应商**（`bailian_qwen_audio_4_tts`，模型固定 `qwen-audio-4-tts`）：新增适配器、配置模板、四语 i18n、前端音色管理组件与能力说明书。支持 178 个语言 / 方言 / 口音 `language_hints` 代码，`instruction` 仅描述情感、语气、角色与表达风格（方言/口音走 `language_hints`）；支持 `<strong>` 重音标记及 23 个控制类、7 个富语言类标签。`tts_enhance` 新增 `duration`（0-60 秒，0/缺省表示不指定，仅由工具参数提供）；配置项新增 `enable_llm_tn`、`speech_mode`、`speaker_timbre`、`speaker_prosody`（`speaker_timbre` / `speaker_prosody` 仅复刻音色可用，`similarity` 模式下写入 `speaker_prosody` / `speech_mode`，`speaker_timbre` 仅显式配置时下发，省略时不传并沿用 `voice` 音色）。该模型不支持声音设计，复刻本期不发送 `language_hints` / `enable_preprocess` / `max_prompt_audio_length`。
 - **回归测试**：新增 `tests/test_bailian_qwen_audio_4_tts.py`，覆盖固定模型、能力开关、工具 schema、`duration` 校验/清洗、配置专属字段、复刻过滤与设计拒绝；同步扩充百炼配置 schema / i18n 用例。
 
 ### Fixed

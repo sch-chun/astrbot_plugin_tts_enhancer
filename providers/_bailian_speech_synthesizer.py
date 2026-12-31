@@ -106,6 +106,11 @@ class BailianSpeechSynthesizerAdapter(
     SAMPLE_RATES = (8000, 12000, 16000, 22050, 24000, 44100, 48000)
     OPUS_SAMPLE_RATES = (8000, 12000, 16000, 24000, 48000)
 
+    # 百炼 SpeechSynthesizer 公共 Opus 码率范围（kbps）与默认值。
+    BIT_RATE_MIN = 6
+    BIT_RATE_MAX = 510
+    BIT_RATE_DEFAULT = 32
+
     def __init__(self, entry: dict) -> None:
         """初始化适配器，加载标准文档和（如支持）声音设计专用文档。
 
@@ -318,6 +323,23 @@ class BailianSpeechSynthesizerAdapter(
             return 24000
         return rate
 
+    def _add_bit_rate(
+        self, input_payload: dict[str, Any], config: dict[str, Any]
+    ) -> None:
+        """Opus 格式下写入 bit_rate（kbps）；非法值回退默认 32。"""
+        if input_payload.get("format") != "opus":
+            return
+        raw_rate = config.get("bit_rate", self.BIT_RATE_DEFAULT)
+        rate = self._as_int(raw_rate)
+        if rate is None or not (self.BIT_RATE_MIN <= rate <= self.BIT_RATE_MAX):
+            logger.warning(
+                f"{self.template_key} bit_rate={raw_rate!r} 不在 "
+                f"{self.BIT_RATE_MIN}-{self.BIT_RATE_MAX}，回退到 "
+                f"{self.BIT_RATE_DEFAULT}"
+            )
+            rate = self.BIT_RATE_DEFAULT
+        input_payload["bit_rate"] = rate
+
     def _resolve_seed(self, raw: Any) -> int:
         """把配置里的 seed 归一为合法值（0~65535）。
 
@@ -481,6 +503,7 @@ class BailianSpeechSynthesizerAdapter(
             if aigc_propagate_id:
                 payload["input"]["aigc_propagate_id"] = aigc_propagate_id
 
+        self._add_bit_rate(payload["input"], config)
         self._add_synthesis_extras(payload["input"], raw_params, config, voice)
 
         # 请求

@@ -231,7 +231,7 @@ Model differences are declared through capability switches and hooks:
 - `instruction` length control: overrides `_count_text_chars()` to match Bailian's counting rule (Han characters count as 2; punctuation, letters, digits, kana, Hangul, etc. count as 1); instructions over 100 characters are rejected by `validate_params` so the SubAgent retries, and are clamped at the weighted boundary in `sanitize_params` / `call_api` as a fallback (`MAX_INSTRUCTION_CHARS = 100`).
 - Masks `api_key` in `entry` at initialization to avoid writing it into debug logs, and checks for conflicts between `model` and the value parsed from the voice ID.
 
-Qwen Audio 3.0 / 3.1 only declare `MODEL_NAME`; Qwen Audio 4 (`bailian_qwen_audio_4_tts.py`) declares the fixed single model, no voice design, the three disabled clone parameters, 178 language/dialect/accent codes, `duration` as a tool field, and provider config `enable_llm_tn` / `speech_mode` / `speaker_prosody` written into request `input`.
+3.0 / 3.1 / CosyVoice 3.5 / Qwen Audio 4 share the base class Opus `bit_rate` handling (range 6-510 kbps, default 32, sent only when `format=opus`, invalid values fall back to 32). Qwen Audio 3.0 / 3.1 only declare `MODEL_NAME`; Qwen Audio 4 (`bailian_qwen_audio_4_tts.py`) declares the fixed single model, no voice design, the three disabled clone parameters, 178 language/dialect/accent codes, `duration` as a tool field, and provider config `enable_llm_tn` / `speech_mode` / `speaker_timbre` / `speaker_prosody` written into request `input`.
 
 ### 5.4 Common Base Class `FishAudioAdapter`
 

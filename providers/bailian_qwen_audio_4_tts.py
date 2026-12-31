@@ -219,9 +219,6 @@ class BailianQwenAudio4TTSAdapter(BailianSpeechSynthesizerAdapter):
 
     SPEECH_MODES = ("prosody", "similarity")
     DURATION_MAX = 60.0
-    BIT_RATE_MIN = 6
-    BIT_RATE_MAX = 510
-    BIT_RATE_DEFAULT = 32
 
     def _extract_model_from_voice_id(self, voice_id: str) -> str | None:
         """Qwen Audio 4 为固定单模型，不解析 flash/plus 后缀。"""
@@ -295,22 +292,6 @@ class BailianQwenAudio4TTSAdapter(BailianSpeechSynthesizerAdapter):
             logger.warning(f"忽略非法的 duration 参数: {raw_duration}")
         return None
 
-    def _add_bit_rate(
-        self, input_payload: dict[str, Any], config: dict[str, Any]
-    ) -> None:
-        if input_payload.get("format") != "opus":
-            return
-        raw_rate = config.get("bit_rate", self.BIT_RATE_DEFAULT)
-        rate = self._as_int(raw_rate)
-        if rate is None or not (self.BIT_RATE_MIN <= rate <= self.BIT_RATE_MAX):
-            logger.warning(
-                f"{self.template_key} bit_rate={raw_rate!r} 不在 "
-                f"{self.BIT_RATE_MIN}-{self.BIT_RATE_MAX}，回退到 "
-                f"{self.BIT_RATE_DEFAULT}"
-            )
-            rate = self.BIT_RATE_DEFAULT
-        input_payload["bit_rate"] = rate
-
     def _add_synthesis_extras(
         self,
         input_payload: dict[str, Any],
@@ -321,8 +302,6 @@ class BailianQwenAudio4TTSAdapter(BailianSpeechSynthesizerAdapter):
         duration = self._resolve_duration(raw_params)
         if duration is not None:
             input_payload["duration"] = duration
-
-        self._add_bit_rate(input_payload, config)
 
         enable_llm_tn = self._as_bool(config.get("enable_llm_tn", True))
         if enable_llm_tn is None:

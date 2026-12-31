@@ -94,6 +94,10 @@
           "format": {
             "description": "音声フォーマット"
           },
+          "bit_rate": {
+            "description": "Opus ビットレート（kbps）",
+            "hint": "任意；範囲 6～510、既定 32"
+          },
           "sample_rate": {
             "description": "サンプリングレート",
             "hint": "WAV/MP3/PCM は全バンドに対応。OPUS は 8000/12000/16000/24000/48000 のみ対応し、それ以外はバックエンドが 24000 にフォールバックします"
@@ -149,6 +153,10 @@
           },
           "format": {
             "description": "音声フォーマット"
+          },
+          "bit_rate": {
+            "description": "Opus ビットレート（kbps）",
+            "hint": "任意；範囲 6～510、既定 32"
           },
           "sample_rate": {
             "description": "サンプリングレート",
@@ -277,6 +285,10 @@
           },
           "format": {
             "description": "音声フォーマット"
+          },
+          "bit_rate": {
+            "description": "Opus ビットレート（kbps）",
+            "hint": "任意；範囲 6～510、既定 32"
           },
           "sample_rate": {
             "description": "サンプリングレート",

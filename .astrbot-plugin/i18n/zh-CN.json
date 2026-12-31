@@ -94,6 +94,10 @@
           "format": {
             "description": "音频格式"
           },
+          "bit_rate": {
+            "description": "Opus 码率（kbps）",
+            "hint": "可选；范围 6-510，默认 32"
+          },
           "sample_rate": {
             "description": "采样率",
             "hint": "WAV/MP3/PCM 支持全部档位；OPUS 格式仅支持 8000/12000/16000/24000/48000，其他档位后端会自动回退到 24000"
@@ -149,6 +153,10 @@
           },
           "format": {
             "description": "音频格式"
+          },
+          "bit_rate": {
+            "description": "Opus 码率（kbps）",
+            "hint": "可选；范围 6-510，默认 32"
           },
           "sample_rate": {
             "description": "采样率",
@@ -277,6 +285,10 @@
           },
           "format": {
             "description": "音频格式"
+          },
+          "bit_rate": {
+            "description": "Opus 码率（kbps）",
+            "hint": "可选；范围 6-510，默认 32"
           },
           "sample_rate": {
             "description": "采样率",
