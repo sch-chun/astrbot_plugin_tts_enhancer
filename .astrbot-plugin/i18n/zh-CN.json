@@ -172,7 +172,7 @@
           }
         },
         "bailian_qwen_audio_4_tts": {
-          "hint": "支持指定时长、重音标记与扩展语言/方言/口音",
+          "hint": "支持时长、重音与方言口音",
           "name": "百炼 Qwen Audio 4 TTS",
           "display_name": {
             "description": "显示名称",
