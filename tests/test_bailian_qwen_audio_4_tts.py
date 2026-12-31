@@ -18,7 +18,13 @@ TEMPLATE_KEY = "bailian_qwen_audio_4_tts"
 
 
 class FakeResponse:
-    def __init__(self, payload: dict, status_code: int = 200, text: str = "", content: bytes = b""):
+    def __init__(
+        self,
+        payload: dict,
+        status_code: int = 200,
+        text: str = "",
+        content: bytes = b"",
+    ):
         self._payload = payload
         self.status_code = status_code
         self.text = text
@@ -76,11 +82,24 @@ class TestCapabilitiesAndDocs:
         adapter = _adapter()
         assert "Qwen-Audio-4-TTS" in adapter.docs_content
         assert adapter.design_docs_content == ""
-        assert adapter.get_docs_for_voice("qwen-audio-4-tts-vd-x-y") == adapter.docs_content
+        assert (
+            adapter.get_docs_for_voice("qwen-audio-4-tts-vd-x-y")
+            == adapter.docs_content
+        )
 
     def test_language_codes_cover_dialects_and_accents(self):
         langs = _adapter().VALID_LANGS
-        for code in ("zh", "en", "zh-sh", "zh-yue", "zh-cmn-tw", "zh-cmn-abc", "en-us", "en-gb", "crs"):
+        for code in (
+            "zh",
+            "en",
+            "zh-sh",
+            "zh-yue",
+            "zh-cmn-tw",
+            "zh-cmn-abc",
+            "en-us",
+            "en-gb",
+            "crs",
+        ):
             assert code in langs
         assert len(langs) == len(set(langs)) == 178
 
@@ -100,7 +119,11 @@ class TestToolSchemaAndParams:
         assert schema["required"] == ["text"]
 
     def test_instruction_description_forbids_language(self):
-        desc = _adapter().get_tool_schema().parameters["properties"]["instruction"]["description"]
+        desc = (
+            _adapter()
+            .get_tool_schema()
+            .parameters["properties"]["instruction"]["description"]
+        )
         assert "不要在其中指定语种或方言" in desc
         assert "100" in desc
 
@@ -275,9 +298,7 @@ class TestCreateVoice:
 
     async def test_clone_uses_fixed_model_and_omits_disabled_fields(self, monkeypatch):
         rec = self._install(monkeypatch)
-        adapter = _adapter(
-            {"workspace_id": "workspace-test", "api_key": "sk-test"}
-        )
+        adapter = _adapter({"workspace_id": "workspace-test", "api_key": "sk-test"})
         result = await adapter.create_voice(
             {
                 "mode": "clone",
@@ -298,9 +319,7 @@ class TestCreateVoice:
         assert "max_prompt_audio_length" not in payload_input
 
     async def test_design_mode_rejected(self):
-        adapter = _adapter(
-            {"workspace_id": "workspace-test", "api_key": "sk-test"}
-        )
+        adapter = _adapter({"workspace_id": "workspace-test", "api_key": "sk-test"})
         with pytest.raises(ValueError, match="不支持声音设计"):
             await adapter.create_voice(
                 {
@@ -333,9 +352,7 @@ class TestCreateVoice:
                 }
             },
         )
-        adapter = _adapter(
-            {"workspace_id": "workspace-test", "api_key": "sk-test"}
-        )
+        adapter = _adapter({"workspace_id": "workspace-test", "api_key": "sk-test"})
         result = await adapter.list_voice()
         assert [item["voice_id"] for item in result["items"]] == [
             "qwen-audio-4-tts-abc-111"
@@ -346,9 +363,7 @@ class TestCreateVoice:
 class TestConfSchemaAndFiles:
     @staticmethod
     def _items(template: str) -> dict:
-        schema = json.loads(
-            Path("_conf_schema.json").read_text(encoding="utf-8")
-        )
+        schema = json.loads(Path("_conf_schema.json").read_text(encoding="utf-8"))
         return schema["providers"]["templates"][template]["items"]
 
     def test_schema_has_no_model_selector_and_has_qwen4_options(self):
@@ -365,9 +380,9 @@ class TestConfSchemaAndFiles:
 
     def test_frontend_component_and_app_mapping_exist(self):
         root = Path(__file__).parents[1]
-        comp = (root / "pages/tts_studio/components/bailian_qwen_audio_4_tts.js").read_text(
-            encoding="utf-8"
-        )
+        comp = (
+            root / "pages/tts_studio/components/bailian_qwen_audio_4_tts.js"
+        ).read_text(encoding="utf-8")
         assert "supportsVoiceDesign: false" in comp
         assert "cloneLanguageHints: false" in comp
         assert "clonePreprocess: false" in comp

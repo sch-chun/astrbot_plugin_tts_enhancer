@@ -31,6 +31,7 @@ _redact_data_urls = redact_data_urls
 def _validate_clone_data_url(value: str) -> tuple[str, int]:
     return validate_clone_data_url(value, max_bytes=_MAX_CLONE_AUDIO_BYTES)
 
+
 # 百炼 seed 合法区间（官方文档：0~65535 为固定种子，范围之外由服务端随机）。
 SEED_MIN = 0
 SEED_MAX = 65535
@@ -547,9 +548,7 @@ class BailianSpeechSynthesizerAdapter(
         """子类可追加模型专属工具参数校验。"""
         return True, ""
 
-    def _sanitize_extra_params(
-        self, params: dict, sanitized: dict[str, Any]
-    ) -> None:
+    def _sanitize_extra_params(self, params: dict, sanitized: dict[str, Any]) -> None:
         """子类可追加模型专属工具参数清洗。"""
         return None
 

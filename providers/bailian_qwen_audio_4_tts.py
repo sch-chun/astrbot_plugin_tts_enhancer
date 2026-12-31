@@ -263,9 +263,7 @@ class BailianQwenAudio4TTSAdapter(BailianSpeechSynthesizerAdapter):
                 )
         return True, ""
 
-    def _sanitize_extra_params(
-        self, params: dict, sanitized: dict[str, Any]
-    ) -> None:
+    def _sanitize_extra_params(self, params: dict, sanitized: dict[str, Any]) -> None:
         hints = sanitized.get("language_hints")
         if isinstance(hints, list) and len(hints) > 1:
             logger.warning(

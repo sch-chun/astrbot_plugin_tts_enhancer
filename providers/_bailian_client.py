@@ -98,7 +98,11 @@ class BailianClientMixin:
         return http.bearer_headers(api_key)
 
     async def _post_customization(
-        self, payload: dict[str, Any], *, timeout: float = 30, workspace_id: str | None = None
+        self,
+        payload: dict[str, Any],
+        *,
+        timeout: float = 30,
+        workspace_id: str | None = None,
     ) -> dict[str, Any]:
         """向百炼音色定制接口发送请求并返回 JSON。
 
