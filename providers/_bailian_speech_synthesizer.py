@@ -1,10 +1,7 @@
 """百炼 Speech Synthesizer 适配器"""
 
-import base64
-import binascii
 from pathlib import Path
 import random
-import re
 import traceback
 import unicodedata
 
@@ -13,20 +10,26 @@ import httpx
 from astrbot.api import logger
 from astrbot.core.agent.tool import FunctionTool
 
+from ._bailian_client import (
+    MAX_CLONE_AUDIO_BYTES,
+    BailianClientMixin,
+    redact_data_urls,
+    validate_clone_data_url,
+)
 from .base import TTSProviderAdapter
 from .mixins import VoiceManageable
-from .utils import http
 from .utils.audio import save_audio_bytes
 
 from typing import Any, Optional
 
 
-_CLONE_DATA_URL_MIME_TYPES = frozenset({"audio/wav", "audio/mpeg", "audio/mp4"})
-_MAX_CLONE_AUDIO_BYTES = 10 * 1024 * 1024
-_DATA_URL_RE = re.compile(
-    r"data:audio/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=_-]+",
-    re.IGNORECASE,
-)
+# 兼容旧测试/调用方：保留模块级常量与包装函数（测试会 monkeypatch 此常量）。
+_MAX_CLONE_AUDIO_BYTES = MAX_CLONE_AUDIO_BYTES
+_redact_data_urls = redact_data_urls
+
+
+def _validate_clone_data_url(value: str) -> tuple[str, int]:
+    return validate_clone_data_url(value, max_bytes=_MAX_CLONE_AUDIO_BYTES)
 
 # 百炼 seed 合法区间（官方文档：0~65535 为固定种子，范围之外由服务端随机）。
 SEED_MIN = 0
@@ -42,50 +45,14 @@ MAX_INSTRUCTION_CHARS = 100
 # 前端轮询 /voice/query（见 main.py），后端创建即返回初始状态，不阻塞等待部署。
 
 
-def _redact_data_urls(value: Any) -> Any:
-    """递归脱敏错误响应中的音频 Data URL，避免 Base64 泄漏到日志或前端。"""
-    if isinstance(value, str):
-        return _DATA_URL_RE.sub("<Data URL omitted>", value)
-    if isinstance(value, dict):
-        return {key: _redact_data_urls(item) for key, item in value.items()}
-    if isinstance(value, list):
-        return [_redact_data_urls(item) for item in value]
-    return value
-
-
-def _validate_clone_data_url(value: str) -> tuple[str, int]:
-    """校验百炼复刻音频 Data URL，并返回 MIME 与解码后字节数。"""
-    if not isinstance(value, str) or not value.startswith("data:"):
-        raise ValueError("audio_data_url 必须是 Base64 Data URL")
-
-    header, separator, encoded = value.partition(",")
-    if not separator or not encoded or not header.endswith(";base64"):
-        raise ValueError("audio_data_url 格式错误，应为 data:{mime};base64,{data}")
-
-    mime_type = header[5:-7].lower()
-    if mime_type not in _CLONE_DATA_URL_MIME_TYPES:
-        supported = ", ".join(sorted(_CLONE_DATA_URL_MIME_TYPES))
-        raise ValueError(f"不支持的复刻音频 MIME 类型: {mime_type}，仅支持 {supported}")
-
-    try:
-        audio_bytes = base64.b64decode(encoded, validate=True)
-    except (binascii.Error, ValueError) as exc:
-        raise ValueError("audio_data_url 包含无效的 Base64 数据") from exc
-
-    if not audio_bytes:
-        raise ValueError("audio_data_url 不得包含空音频")
-    if len(audio_bytes) > _MAX_CLONE_AUDIO_BYTES:
-        raise ValueError("复刻音频不得超过 10MB")
-
-    return mime_type, len(audio_bytes)
-
-
-class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
+class BailianSpeechSynthesizerAdapter(
+    BailianClientMixin, TTSProviderAdapter, VoiceManageable
+):
     """百炼 Speech Synthesizer 端点公共基类。
 
-    该适配器实现了阿里云百炼平台的 Speech Synthesizer 服务，支持通过 Function Calling
-    方式接收结构化的语音合成参数，包括可能的情感标签、指令、音量、语速和语言提示等。
-    同时支持音色的创建 (克隆与设计)、查询与删除等管理功能。
+    负责百炼 SpeechSynthesizer 系列的公共能力：工具 schema、参数校验/清洗、
+    百炼文本计数规则、语音合成请求与音色管理。各模型只需声明/覆写能力差异，
+    不要在本类里追加模型专属的硬编码分支。
 
     Attributes:
         _API_ENDPOINT (str): 阿里云百炼 TTS API 的端点地址
@@ -93,8 +60,6 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
         docs_content (str): 标准 TTS 参数使用文档内容
         design_docs_content (str): 声音设计音色专用文档内容
     """
-
-    _API_ENDPOINT = "https://{workspace_id}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthesizer"
 
     # 可被覆盖
     VALID_LANGS = [
@@ -130,14 +95,18 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
     # 模型是否支持 AIGC 隐性标识。CosyVoice v3.5 不在官方支持范围内，子类关闭。
     SUPPORTS_AIGC_TAG = True
 
+    # 模型能力开关（子类按官方支持范围声明，默认保持现有百炼模型能力）。
+    SUPPORTS_VOICE_DESIGN = True
+    SUPPORTS_CLONE_LANGUAGE_HINTS = True
+    SUPPORTS_CLONE_PREPROCESS = True
+    SUPPORTS_CLONE_MAX_PROMPT_AUDIO_LENGTH = True
+
     # 百炼采样率白名单：Opus 仅支持其中五档，其余档位对 Opus 非法。
     SAMPLE_RATES = (8000, 12000, 16000, 22050, 24000, 44100, 48000)
     OPUS_SAMPLE_RATES = (8000, 12000, 16000, 24000, 48000)
 
     def __init__(self, entry: dict) -> None:
-        """初始化适配器，加载标准文档和声音设计专用文档。
-
-        因为 Qwen Audio 3.0 TTS / CosyVoice V3.5 声音设计音色不支持方言，所以分出两份文档。
+        """初始化适配器，加载标准文档和（如支持）声音设计专用文档。
 
         Args:
             entry (dict): 供应商配置字典，包含 API 密钥、工作空间 ID 等信息
@@ -151,10 +120,12 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
             safe_entry["api_key"] = "*****"
 
         logger.debug(
-            f"Initializing {self.__class__.__name__} with entry: {entry}, MODEL_NAME: {self.MODEL_NAME}"
+            f"Initializing {self.__class__.__name__} with entry: {safe_entry}, MODEL_NAME: {self.MODEL_NAME}"
         )
         self.docs_content = self._load_docs()
-        self.design_docs_content = self._load_design_docs()
+        self.design_docs_content = (
+            self._load_design_docs() if self.SUPPORTS_VOICE_DESIGN else ""
+        )
 
         # 配置一致性检查：voice 解析出的 model 与显式配置的 model 是否冲突
         voice = entry.get("voice", "")
@@ -223,10 +194,8 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
     def get_docs_for_voice(self, voice: str) -> str:
         """根据音色 ID 返回对应的文档。
 
-        声音设计音色格式（包含 -vd-）：{MODEL_NAME}-{model}-vd-{prefix}-{unique}
-        按 '-' 分割后长度为 len(MODEL_NAME.split('-')) + 4，
-        且索引 len(MODEL_NAME.split('-')) + 1 为 'vd'。
-        其他情况均使用标准文档。
+        仅支持声音设计的模型会按音色 ID 区分标准文档与设计音色文档；
+        不支持设计的模型（如 Qwen Audio 4 TTS）恒返回标准文档。
 
         Args:
             voice (str): 音色 ID，如果为空则返回标准文档
@@ -238,6 +207,9 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
             logger.warning("voice_id is empty, using standard docs")
             return self.docs_content
 
+        if not self.SUPPORTS_VOICE_DESIGN:
+            return self.docs_content
+
         parts = voice.split("-")
         name_parts = self.MODEL_NAME.split("-")
         if len(parts) == len(name_parts) + 4 and parts[len(name_parts) + 1] == "vd":
@@ -246,55 +218,64 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
         return self.docs_content
 
     # ---------- 1. 定义工具 Schema ----------
+    def _instruction_tool_description(self) -> str:
+        return (
+            "自然语言指令，用于描述语种、方言、情感、语速等表现。"
+            f"总长度不超过 {MAX_INSTRUCTION_CHARS} 个字符"
+            "（汉字按 2 个字符计，标点、字母、数字、假名、谚文等"
+            "按 1 个字符计），超出会被服务端截断，请保持简洁。"
+        )
+
+    def _extra_tool_properties(self) -> dict[str, dict[str, Any]]:
+        """子类可返回模型专属的额外工具参数 schema。"""
+        return {}
+
     def get_tool_schema(self) -> FunctionTool:
         """返回用于 TTS 参数增强的 Function Tool。"""
+        properties: dict[str, dict[str, Any]] = {
+            "text": {"type": "string", "description": "需要合成的文本。"},
+            "instruction": {
+                "type": "string",
+                "description": self._instruction_tool_description(),
+            },
+            "volume": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "音量，范围 0-100，默认 50。",
+            },
+            "rate": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 2.0,
+                "description": "语速倍率，范围 0.5-2.0，默认 1.0。",
+            },
+            "pitch": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 2.0,
+                "description": "音调倍率，范围 0.5-2.0，默认 1.0。",
+            },
+            "language_hints": {
+                "type": "array",
+                "items": {"type": "string", "enum": self.VALID_LANGS},
+                "description": "指定语音合成的目标语言，建议与文本语种一致；每次只传一个语言/方言/口音代码。",
+            },
+            "enable_markdown_filter": {
+                "type": "boolean",
+                "description": (
+                    "是否启用 Markdown 过滤。当待合成文本包含表格、链接、"
+                    "标题等 Markdown 结构时设为 true，服务会在合成前将其"
+                    "转换为适合朗读的文本；普通文本无需开启。默认 false。"
+                ),
+            },
+        }
+        properties.update(self._extra_tool_properties())
         return self.build_enhance_tool(
             "为语音合成提供增强参数，包括文本、指令、音量、语速和语言提示。",
             {
                 "type": "object",
-                "properties": {
-                    "text": {"type": "string", "description": "需要合成的文本。"},
-                    "instruction": {
-                        "type": "string",
-                        "description": (
-                            "自然语言指令，用于描述语种、方言、情感、语速等表现。"
-                            f"总长度不超过 {MAX_INSTRUCTION_CHARS} 个字符"
-                            "（汉字按 2 个字符计，标点、字母、数字、假名、谚文等"
-                            "按 1 个字符计），超出会被服务端截断，请保持简洁。"
-                        ),
-                    },
-                    "volume": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 100,
-                        "description": "音量，范围 0-100，默认 50。",
-                    },
-                    "rate": {
-                        "type": "number",
-                        "minimum": 0.5,
-                        "maximum": 2.0,
-                        "description": "语速倍率，范围 0.5-2.0，默认 1.0。",
-                    },
-                    "pitch": {
-                        "type": "number",
-                        "minimum": 0.5,
-                        "maximum": 2.0,
-                        "description": "音调倍率，范围 0.5-2.0，默认 1.0。",
-                    },
-                    "language_hints": {
-                        "type": "array",
-                        "items": {"type": "string", "enum": self.VALID_LANGS},
-                        "description": "指定语音合成的目标语言，建议与文本语种一致。",
-                    },
-                    "enable_markdown_filter": {
-                        "type": "boolean",
-                        "description": (
-                            "是否启用 Markdown 过滤。当待合成文本包含表格、链接、"
-                            "标题等 Markdown 结构时设为 true，服务会在合成前将其"
-                            "转换为适合朗读的文本；普通文本无需开启。默认 false。"
-                        ),
-                    },
-                },
+                "properties": properties,
                 "required": ["text"],
             },
         )
@@ -358,6 +339,36 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
         return random.randint(SEED_MIN, SEED_MAX)
 
     # ---------- 3. 调用 TTS API ----------
+    def _resolve_synthesis_model(self, config: dict[str, Any], voice: str) -> str:
+        """解析合成请求使用的模型名。
+
+        默认按百炼 ``flash`` / ``plus`` 后缀拼装；单模型模型（如 Qwen4）可覆写。
+        """
+        parsed_model = self._extract_model_from_voice_id(voice)
+        if parsed_model is not None:
+            model_suffix = parsed_model
+        else:
+            model_suffix = config.get("model")
+            if model_suffix not in ("flash", "plus"):
+                logger.warning("无法确定 model 参数，将使用默认模型 'flash'")
+                model_suffix = "flash"
+        return f"{self.MODEL_NAME}-{model_suffix}"
+
+    def _resolve_target_model(self, params: dict) -> str:
+        """解析音色创建时使用的 target_model。"""
+        model = params.get("model") or self.entry.get("model", "flash")
+        return f"{self.MODEL_NAME}-{model}"
+
+    def _add_synthesis_extras(
+        self,
+        input_payload: dict[str, Any],
+        raw_params: dict[str, Any],
+        config: dict[str, Any],
+        voice: str,
+    ) -> None:
+        """子类可向合成 ``input`` 写入模型专属字段。"""
+        return None
+
     async def call_api(
         self,
         text: str,  # 原始文本（备用）
@@ -391,17 +402,7 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
         if not voice:
             raise ValueError("未提供音色 ID，无法合成语音")
 
-        # 从 voice 解析模型（仅对复刻音色）
-        parsed_model = self._extract_model_from_voice_id(voice)
-        if parsed_model is not None:
-            model_suffix = parsed_model
-        else:
-            model_suffix = config.get("model")
-            if model_suffix not in ("flash", "plus"):
-                logger.warning("无法确定 model 参数，将使用默认模型 'flash'")
-                model_suffix = "flash"
-
-        model = f"{self.MODEL_NAME}-{model_suffix}"
+        model = self._resolve_synthesis_model(config, voice)
 
         timeout = config.get("timeout", 60)
         format_type = config.get("format", "wav")
@@ -479,13 +480,15 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
             if aigc_propagate_id:
                 payload["input"]["aigc_propagate_id"] = aigc_propagate_id
 
+        self._add_synthesis_extras(payload["input"], raw_params, config, voice)
+
         # 请求
         if not api_key or not workspace_id:
             logger.error(f"{self.template_key}: api_key 或 workspace_id 未配置")
             return ""
 
-        url = self._API_ENDPOINT.format(workspace_id=workspace_id)
-        headers = http.bearer_headers(api_key)
+        url = self._bailian_endpoint(workspace_id)
+        headers = self._bailian_headers(api_key)
 
         try:
             async with httpx.AsyncClient(timeout=timeout) as client:
@@ -540,6 +543,15 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
     # ————————————————————————
 
     # ———————— 参数验证 ————————
+    def _validate_extra_params(self, params: dict) -> tuple[bool, str]:
+        """子类可追加模型专属工具参数校验。"""
+        return True, ""
+
+    def _sanitize_extra_params(
+        self, params: dict, sanitized: dict[str, Any]
+    ) -> None:
+        """子类可追加模型专属工具参数清洗。"""
+        return None
 
     def validate_params(self, params: dict) -> tuple[bool, str]:
         """验证语音合成参数的有效性。
@@ -614,7 +626,7 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
                     f"当前值: {params['enable_markdown_filter']}"
                 )
 
-        return True, ""
+        return self._validate_extra_params(params)
 
     def sanitize_params(self, params: dict) -> dict:
         """清理和规范化语音合成参数。
@@ -687,6 +699,8 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
                     f"{params['enable_markdown_filter']}"
                 )
 
+        self._sanitize_extra_params(params, sanitized)
+
         return sanitized
 
     # ————————————————————————
@@ -724,19 +738,27 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
             raise ValueError("workspace_id 和 api_key 不能为空")
 
         # 公共参数
-        model = params.get("model") or self.entry.get("model", "flash")
-        target_model = f"{self.MODEL_NAME}-{model}"
+        target_model = self._resolve_target_model(params)
         prefix = params.get("prefix")
         if not prefix:
             raise ValueError("prefix 为必填参数")
         if not prefix.isalnum() or len(prefix) > 10:
             raise ValueError("prefix 必须为字母数字，且长度不超过10")
-        language_hints = params.get("language_hints", [])
-        if not isinstance(language_hints, list):
-            raise ValueError("language_hints 必须为列表")
-        for hint in language_hints:
-            if hint not in self.VALID_LANGS:
-                raise ValueError("language_hints 包含不支持的语种")
+
+        raw_language_hints = params.get("language_hints", [])
+        if self.SUPPORTS_CLONE_LANGUAGE_HINTS:
+            if not isinstance(raw_language_hints, list):
+                raise ValueError("language_hints 必须为列表")
+            for hint in raw_language_hints:
+                if hint not in self.VALID_LANGS:
+                    raise ValueError("language_hints 包含不支持的语种")
+            language_hints = raw_language_hints
+        else:
+            if raw_language_hints:
+                logger.debug(
+                    f"{self.template_key} 不支持复刻 language_hints，已忽略传入值"
+                )
+            language_hints = []
 
         mode = params.get("mode")
 
@@ -748,6 +770,8 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
                 mode = "clone"
 
         if mode == "design":
+            if not self.SUPPORTS_VOICE_DESIGN:
+                raise ValueError("当前模型不支持声音设计，请使用声音复刻")
             # 声音设计分支
             voice_prompt = params.get("voice_prompt")
             if not voice_prompt:
@@ -778,8 +802,16 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
             enable_volume_normalization = params.get(
                 "enable_volume_normalization", False
             )
-            enable_preprocess = params.get("enable_preprocess", False)
-            max_prompt_audio_length = params.get("max_prompt_audio_length")
+            enable_preprocess = (
+                bool(params.get("enable_preprocess", False))
+                if self.SUPPORTS_CLONE_PREPROCESS
+                else False
+            )
+            max_prompt_audio_length = (
+                params.get("max_prompt_audio_length")
+                if self.SUPPORTS_CLONE_MAX_PROMPT_AUDIO_LENGTH
+                else None
+            )
 
             return await self._create_voice_by_clone(
                 target_model=target_model,
@@ -823,9 +855,6 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
         """
         mime_type, audio_size = _validate_clone_data_url(audio_data_url)
         workspace_id = self.entry.get("workspace_id", "")
-        api_key = self.entry.get("api_key", "")
-        url = f"https://{workspace_id}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization"
-        headers = http.bearer_headers(api_key)
         payload = {
             "model": "voice-enrollment",
             "input": {
@@ -836,11 +865,14 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
                 "enable_volume_normalization": str(enable_volume_normalization).lower(),
             },
         }
-        if language_hints:
+        if self.SUPPORTS_CLONE_LANGUAGE_HINTS and language_hints:
             payload["input"]["language_hints"] = language_hints
-        if enable_preprocess:
+        if self.SUPPORTS_CLONE_PREPROCESS and enable_preprocess:
             payload["input"]["enable_preprocess"] = True
-        if max_prompt_audio_length is not None:
+        if (
+            self.SUPPORTS_CLONE_MAX_PROMPT_AUDIO_LENGTH
+            and max_prompt_audio_length is not None
+        ):
             if not isinstance(max_prompt_audio_length, (int, float)):
                 raise ValueError("max_prompt_audio_length 必须为数字")
             if 3.0 <= max_prompt_audio_length <= 30.0:
@@ -858,31 +890,12 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
             },
         }
         try:
-            async with httpx.AsyncClient(timeout=60) as client:
-                logger.debug(f"创建音色请求: {safe_payload}")
-                resp = await client.post(url, headers=headers, json=payload)
-                if resp.status_code != 200:
-                    try:
-                        error_msg = http.extract_error_message(
-                            resp.json(), fallback_text=resp.text
-                        )
-                    except Exception:
-                        error_msg = resp.text
-                    error_msg = _redact_data_urls(error_msg)
-                    raise RuntimeError(
-                        f"百炼 API 错误 (HTTP {resp.status_code}): {error_msg}"
-                    )
-                data = resp.json()
-        except httpx.HTTPStatusError as e:
-            # 捕获 httpx 抛出的 HTTPStatusError
-            try:
-                error_msg = http.extract_error_message(
-                    e.response.json(), fallback_text=e.response.text
-                )
-            except Exception:
-                error_msg = e.response.text
-            error_msg = _redact_data_urls(error_msg)
-            raise RuntimeError(f"请求失败: {error_msg}")
+            logger.debug(f"创建音色请求: {safe_payload}")
+            data = await self._post_customization(
+                payload, timeout=60, workspace_id=workspace_id
+            )
+        except RuntimeError:
+            raise
         except Exception as e:
             safe_error = _redact_data_urls(str(e))
             raise RuntimeError(f"请求异常: {safe_error}")
@@ -925,8 +938,8 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
         if not workspace_id or not api_key or not voice_id:
             raise ValueError("workspace_id, api_key, voice_id 不能为空")
 
-        url = f"https://{workspace_id}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization"
-        headers = http.bearer_headers(api_key)
+        url = self._bailian_customization_url(workspace_id)
+        headers = self._bailian_headers(api_key)
         payload = {
             "model": "voice-enrollment",
             "input": {"action": "query_voice", "voice_id": voice_id},
@@ -974,8 +987,8 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
         workspace_id = self.entry.get("workspace_id", "")
         api_key = self.entry.get("api_key", "")
 
-        url = f"https://{workspace_id}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization"
-        headers = http.bearer_headers(api_key)
+        url = self._bailian_customization_url(workspace_id)
+        headers = self._bailian_headers(api_key)
 
         # 注：官方文档只对 input.instruction 明确了「汉字 2 / 其他 1」的加权口径；
         # voice_prompt 的 500 上限暂沿用本适配器覆写的同口径（与前端提示文案一致），
@@ -1006,13 +1019,12 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
             resp = await client.post(url, headers=headers, json=payload)
             if resp.status_code != 200:
                 try:
-                    error_msg = http.extract_error_message(
-                        resp.json(), fallback_text=resp.text
-                    )
+                    error_msg = resp.json()
                 except Exception:
                     error_msg = resp.text
                 raise RuntimeError(
-                    f"百炼设计 API 错误 (HTTP {resp.status_code}): {error_msg}"
+                    f"百炼设计 API 错误 (HTTP {resp.status_code}): "
+                    f"{_redact_data_urls(error_msg)}"
                 )
             data = resp.json()
 
@@ -1056,8 +1068,8 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
         page_size = kwargs.get("page_size", 20)
         page_index = kwargs.get("page_index", 0)
 
-        url = f"https://{workspace_id}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization"
-        headers = http.bearer_headers(api_key)
+        url = self._bailian_customization_url(workspace_id)
+        headers = self._bailian_headers(api_key)
         payload = {
             "model": "voice-enrollment",
             "input": {
@@ -1111,8 +1123,8 @@ class BailianSpeechSynthesizerAdapter(TTSProviderAdapter, VoiceManageable):
         if not workspace_id or not api_key or not voice_id:
             raise ValueError("workspace_id, api_key, voice_id 不能为空")
 
-        url = f"https://{workspace_id}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization"
-        headers = http.bearer_headers(api_key)
+        url = self._bailian_customization_url(workspace_id)
+        headers = self._bailian_headers(api_key)
         payload = {
             "model": "voice-enrollment",
             "input": {"action": "delete_voice", "voice_id": voice_id},
